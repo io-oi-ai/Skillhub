@@ -1,12 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import type { Skill } from "@/lib/types";
 import { ROLE_COLORS } from "@/lib/types";
 import type { Locale } from "@/i18n/config";
 import { getLocalizedSkillCopy } from "@/lib/skill-localization";
 import LikeButton from "./LikeButton";
 import DownloadGate from "./DownloadGate";
+import posthog from "posthog-js";
 
 interface SkillCardProps {
   skill: Skill;
@@ -30,17 +31,15 @@ export default function SkillCard({
   buyLabel,
 }: SkillCardProps) {
   const prefix = locale === "en" ? "" : `/${locale}`;
-  const router = useRouter();
   const localized = getLocalizedSkillCopy(skill, locale);
 
   return (
-    <div
-      onClick={() => router.push(`${prefix}/skill/${skill.id}`)}
-      className="group h-full cursor-pointer rounded-xl border border-border bg-bg-card p-5 transition-all hover:border-text-muted hover:shadow-sm"
-    >
+    <div className="group h-full rounded-xl border border-border bg-bg-card p-5 transition-all hover:border-text-muted hover:shadow-sm">
         <div className="mb-3 flex items-start justify-between">
           <h3 className="font-serif text-lg font-semibold text-text-primary group-hover:text-accent">
-            {localized.name}
+            <Link href={`${prefix}/skill/${skill.id}`} onClick={() => posthog.capture("skill_result_opened", { skill_id: skill.id, locale })} className="rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              {localized.name}
+            </Link>
           </h3>
           <div className="flex shrink-0 items-center gap-1.5">
             {skill.priceType === "paid" && skill.price > 0 ? (

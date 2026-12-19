@@ -25,11 +25,18 @@ const ja: Dictionary = {
     skillNotFound: "Skill が見つかりません",
   },
   hero: {
+    eyebrow: "SkillHubs · 厳選されたAIエージェントスキル",
     heading1: "Introducing",
-    heading2: "AI Skills.",
+    heading2: "最適なスキルを見つける。",
     description:
       "単なるプロンプトではありません。厳選された AI スキルはタスク完了率を +16.2pp 向上させます（SkillsBench）。SkillHubs はワークフローの下書きを作り、ツールを整理し、あなたの働き方を学習します。",
-    cta: "Skills を見る",
+    cta: "スキルを探す",
+    searchLabel: "やりたいことを入力してください",
+    searchPlaceholder: "「契約書を確認」や「製品概要を書く」など",
+    example: "例：「週次レポート」を検索 → 用途と出所を確認 → 詳細を開く → Markdownをコピーまたはダウンロード。",
+    howTitle: "目的から利用まで",
+    steps: ["自然な言葉で検索するか、役割・シーン・コレクションから探します。", "用途、作者、出所、バージョン、価格を確認して選びます。", "詳細を開き、Markdownをコピーまたはダウンロードして自分のエージェントに追加します。"],
+    safetyNote: "SkillHubsが第三者スキルを実行することはありません。導入前に指示内容と必要なツール・権限を確認してください。",
     ctaCli: "CLI をダウンロード",
     badge: "無料 & オープンソース",
   },
@@ -75,6 +82,16 @@ const ja: Dictionary = {
   skillGrid: {
     noResults: "該当する Skill が見つかりませんでした",
     noResultsHint: "検索キーワードやフィルターを調整してみてください",
+    results: "{count}件のスキルが一致",
+    clearFilters: "検索とフィルターを解除",
+  },
+  homeFaq: {
+    title: "スキルを使う前に",
+    items: [
+      { question: "AIスキルとは？", answer: "コンテキスト、手順、出力ガイドをまとめたMarkdownワークフローです。SkillHubsが実行するソフトウェアではありません。" },
+      { question: "適しているか判断するには？", answer: "詳細を読み、対象の役割・シーン、出所、作者、バージョン、価格、必要なツールや権限を確認してください。" },
+      { question: "見つからない場合は？", answer: "フィルターを解除し、短い言葉で再検索するか、役割・シーン・コレクションの一覧から探せます。" },
+    ],
   },
   skillCard: {
     featured: "おすすめ",

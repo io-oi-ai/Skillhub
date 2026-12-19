@@ -25,11 +25,18 @@ const zh: Dictionary = {
     skillNotFound: "Skill 未找到",
   },
   hero: {
+    eyebrow: "SkillHubs · 精选 AI Agent 技能目录",
     heading1: "Introducing",
-    heading2: "AI Skills.",
+    heading2: "找到合适的技能。",
     description:
       "不只是提示词。经研究验证，精选 AI Skills 可将任务完成率提升 16.2 个百分点（SkillsBench）。SkillHubs 为你起草工作流、整理工具，学习你的工作方式。",
-    cta: "浏览 Skills",
+    cta: "查找技能",
+    searchLabel: "描述你想完成的任务",
+    searchPlaceholder: "试试“审阅合同”或“写产品需求”",
+    example: "示例：搜索“周报” → 核对适用性和来源 → 查看详情 → 复制或下载 Markdown。",
+    howTitle: "从需求到可用技能",
+    steps: ["用自然语言搜索，或按角色、场景和合集浏览目录。", "选择前核对用途、作者、来源、版本和价格。", "打开详情，复制或下载 Markdown，再由你添加到自己的 Agent。"],
+    safetyNote: "SkillHubs 不会替你运行第三方技能。安装或使用前，请先审阅指令及其所需工具和权限。",
     ctaCli: "下载 CLI",
     badge: "免费 & 开源",
   },
@@ -75,6 +82,16 @@ const zh: Dictionary = {
   skillGrid: {
     noResults: "没有找到匹配的 Skill",
     noResultsHint: "尝试调整搜索关键词或筛选条件",
+    results: "找到 {count} 个匹配技能",
+    clearFilters: "清除搜索和筛选",
+  },
+  homeFaq: {
+    title: "使用技能前，你可能想知道",
+    items: [
+      { question: "AI 技能是什么？", answer: "技能是一份包含上下文、步骤和输出要求的 Markdown 工作流；它是指令文件，不是由 SkillHubs 执行的软件。" },
+      { question: "如何判断是否适用？", answer: "阅读完整详情，并核对适用角色、场景、来源、作者、版本、价格，以及需要使用的工具或账户权限。" },
+      { question: "搜不到怎么办？", answer: "清除筛选、缩短任务描述，或按角色、场景和合集浏览目录。" },
+    ],
   },
   skillCard: {
     featured: "推荐",

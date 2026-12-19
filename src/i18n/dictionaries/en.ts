@@ -23,11 +23,18 @@ const en = {
     skillNotFound: "Skill Not Found",
   },
   hero: {
+    eyebrow: "SkillHubs · Curated AI agent skills",
     heading1: "Introducing",
-    heading2: "AI Skills.",
+    heading2: "Find the right skill.",
     description:
       "Not just prompts. Curated AI Skills improve task completion by +16.2pp (SkillsBench). SkillHubs drafts your workflows, organizes your tools, and learns how you work.",
-    cta: "Browse Skills",
+    cta: "Find skills",
+    searchLabel: "Describe what you need help with",
+    searchPlaceholder: "Try “review a contract” or “write a product brief”",
+    example: "Example: search “weekly report” → check fit and source → open the skill → copy or download its Markdown.",
+    howTitle: "From need to ready-to-use",
+    steps: ["Search in your own words, or browse by role, scene, and collection.", "Check the use case, author, source, version, and price before choosing.", "Open the details, then copy or download the Markdown and add it to your agent yourself."],
+    safetyNote: "SkillHubs never runs a third-party skill for you. Review its instructions and required tools before installing or using it.",
     ctaCli: "Download CLI",
     badge: "Free & Open Source",
   },
@@ -73,6 +80,16 @@ const en = {
   skillGrid: {
     noResults: "No matching Skills found",
     noResultsHint: "Try adjusting your search keywords or filters",
+    results: "{count} matching skills",
+    clearFilters: "Clear search and filters",
+  },
+  homeFaq: {
+    title: "Before you use a skill",
+    items: [
+      { question: "What is an AI skill?", answer: "A skill is a Markdown workflow with context, steps, and output guidance. It is an instruction file, not software that SkillHubs executes." },
+      { question: "How do I judge whether it fits?", answer: "Read the full details and check its intended role, scene, source, author, version, price, and any tools or account access it requires." },
+      { question: "What if search returns nothing?", answer: "Clear the filters, try a shorter task phrase, or browse the role, scene, and collection directory." },
+    ],
   },
   skillCard: {
     featured: "Featured",

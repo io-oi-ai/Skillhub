@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import type { Skill } from "@/lib/types";
 import { buildSkillMarkdown } from "@/lib/skill-markdown";
 import { isProProfile } from "@/lib/billing";
+import posthog from "posthog-js";
 
 interface DownloadGateProps {
   skill: Skill;
@@ -48,6 +49,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
     a.download = `${skill.id}.md`;
     a.click();
     URL.revokeObjectURL(url);
+    posthog.capture("skill_download_succeeded", { skill_id: skill.id, access: "free" });
     fetch(`/api/skills/${skill.id}/download`, { method: "POST" }).catch(() => {});
   }
 

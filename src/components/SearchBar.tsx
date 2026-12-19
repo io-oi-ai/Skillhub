@@ -8,7 +8,7 @@ interface SearchBarProps {
 
 export default function SearchBar({ value, onChange, placeholder }: SearchBarProps) {
   return (
-    <div className="relative w-full max-w-2xl">
+    <search className="relative block w-full max-w-2xl">
       <svg
         className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-text-muted"
         fill="none"
@@ -23,12 +23,15 @@ export default function SearchBar({ value, onChange, placeholder }: SearchBarPro
         />
       </svg>
       <input
-        type="text"
+        type="search"
+        aria-label={placeholder}
+        enterKeyHint="search"
+        autoComplete="off"
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-xl border border-border bg-bg-card py-3 pl-12 pr-4 text-text-primary placeholder-text-muted transition-colors focus:border-text-muted focus:outline-none"
+        className="min-h-12 w-full rounded-xl border border-border bg-bg-card py-3 pl-12 pr-4 text-base text-text-primary placeholder-text-muted transition-colors focus-visible:border-text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       />
-    </div>
+    </search>
   );
 }

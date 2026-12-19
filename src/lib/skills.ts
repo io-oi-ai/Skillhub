@@ -1,5 +1,6 @@
 import { supabase } from "./supabase";
 import type { Skill, Role, Scene } from "./types";
+import { skillFixtures } from "./skill-fixtures";
 
 interface SkillRow {
   id: string;
@@ -59,6 +60,9 @@ function rowToSkill(row: SkillRow): Skill {
 }
 
 export async function getAllSkills(options: GetSkillsOptions = {}): Promise<{ skills: Skill[]; total: number }> {
+  if (process.env.SKILLHUB_FIXTURE_MODE === "1") {
+    return { skills: skillFixtures, total: skillFixtures.length };
+  }
   const {
     sort = "latest",
     page = 1,
@@ -118,6 +122,9 @@ export async function getAllSkills(options: GetSkillsOptions = {}): Promise<{ sk
 }
 
 export async function getSkillById(id: string): Promise<Skill | null> {
+  if (process.env.SKILLHUB_FIXTURE_MODE === "1") {
+    return skillFixtures.find((skill) => skill.id === id) ?? null;
+  }
   const { data, error } = await supabase
     .from("skills")
     .select("*")

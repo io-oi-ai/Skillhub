@@ -1,14 +1,13 @@
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import SkillGrid from "@/components/SkillGrid";
-import RetroComputer from "@/components/RetroComputer";
 import CrtTerminal from "@/components/CrtTerminal";
 import { JsonLd } from "@/components/JsonLd";
 import { getAllSkills } from "@/lib/skills";
-import { supabase } from "@/lib/supabase";
-import { isValidLocale, type Locale } from "@/i18n/config";
+import { isValidLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { notFound } from "next/navigation";
+import HeroSkillSearch from "@/components/HeroSkillSearch";
 
 export const dynamic = "force-dynamic";
 
@@ -21,19 +20,6 @@ export default async function Home({ params }: Props) {
   if (!isValidLocale(locale)) notFound();
   const dict = await getDictionary(locale);
   const { skills } = await getAllSkills();
-
-  // Batch-fetch author usernames for skills with user_id
-  const userIds = [...new Set(skills.map((s) => s.userId).filter(Boolean))] as string[];
-  let authorMap: Record<string, string> = {};
-  if (userIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, username")
-      .in("id", userIds);
-    if (profiles) {
-      authorMap = Object.fromEntries(profiles.map((p) => [p.id, p.username]));
-    }
-  }
 
   const websiteSchema = {
     "@context": "https://schema.org",
@@ -70,11 +56,12 @@ export default async function Home({ params }: Props) {
       <Header locale={locale} dict={dict} />
       <main className="flex-1">
         {/* Hero */}
-        <section className="px-4 pb-20 pt-16 sm:px-6 sm:pt-24 lg:px-8 lg:pb-28 lg:pt-32">
-          <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-[1fr_1fr] lg:gap-20">
+        <section className="px-4 pb-16 pt-12 sm:px-6 sm:pt-20 lg:px-8 lg:pb-24 lg:pt-24">
+          <div className="mx-auto grid max-w-7xl items-start gap-12 lg:grid-cols-[1.15fr_.85fr] lg:gap-16">
             {/* Left: Text */}
             <div className="pt-4">
-              <h1 className="font-serif text-[3.5rem] font-normal leading-[1.1] tracking-[-0.02em] text-text-primary sm:text-[4.5rem] lg:text-[5.5rem]">
+              <p className="mb-4 font-mono text-xs font-medium uppercase tracking-[0.16em] text-text-muted">{dict.hero.eyebrow}</p>
+              <h1 className="text-balance font-serif text-[clamp(2.75rem,8vw,5.5rem)] font-normal leading-[1.02] tracking-[-0.03em] text-text-primary">
                 {dict.hero.heading1}
                 <br />
                 <em>{dict.hero.heading2}</em>
@@ -84,23 +71,13 @@ export default async function Home({ params }: Props) {
                 {dict.hero.description}
               </p>
 
-              <div className="mt-10 flex items-center gap-6">
-                <a
-                  href="#skills"
-                  className="inline-flex items-center rounded-lg bg-accent px-7 py-4 text-[0.9375rem] font-medium text-white transition-colors hover:bg-accent-hover"
-                >
-                  {dict.hero.cta}
-                </a>
-                <a
-                  href="https://github.com/io-oi-ai/Skillhub"
-                  className="inline-flex items-center rounded-lg border border-border px-6 py-3.5 text-[0.9375rem] font-medium text-text-primary transition-colors hover:border-text-muted"
-                >
-                  {dict.hero.ctaCli}
-                </a>
-                <span className="font-mono text-[0.9375rem] tracking-wide text-text-muted">
-                  {dict.hero.badge}
-                </span>
-              </div>
+              <HeroSkillSearch
+                label={dict.hero.searchLabel}
+                placeholder={dict.hero.searchPlaceholder}
+                buttonLabel={dict.hero.cta}
+                hint={dict.hero.example}
+                locale={locale}
+              />
 
               {/* Feature Grid */}
               <div className="mt-16 grid grid-cols-2 gap-x-20 gap-y-8 border-t border-border pt-10">
@@ -140,8 +117,17 @@ export default async function Home({ params }: Props) {
             </div>
 
             {/* Right: Retro Computer Illustration */}
-            <div className="hidden lg:flex lg:items-center lg:justify-center" style={{ minHeight: 600 }}>
-              <RetroComputer snippets={dict.retroComputer.snippets} />
+            <div className="rounded-2xl border border-border bg-bg-card p-6 lg:mt-8 lg:p-8">
+              <p className="font-mono text-xs font-medium uppercase tracking-[0.14em] text-text-muted">{dict.hero.howTitle}</p>
+              <ol className="mt-6 space-y-6">
+                {dict.hero.steps.map((step, index) => (
+                  <li key={step} className="flex gap-4">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent font-mono text-sm text-white">{index + 1}</span>
+                    <p className="pt-1 text-sm leading-6 text-text-secondary">{step}</p>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-7 border-t border-border pt-5 text-sm leading-6 text-text-muted">{dict.hero.safetyNote}</p>
             </div>
           </div>
         </section>
@@ -221,7 +207,21 @@ export default async function Home({ params }: Props) {
         {/* Skills */}
         <section id="skills" className="border-t border-border px-4 py-12 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <SkillGrid skills={skills} locale={locale} dict={dict} authorMap={authorMap} />
+            <SkillGrid skills={skills} locale={locale} dict={dict} />
+          </div>
+        </section>
+
+        <section className="border-t border-border px-4 py-16 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-balance font-serif text-3xl text-text-primary sm:text-4xl">{dict.homeFaq.title}</h2>
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {dict.homeFaq.items.map((item) => (
+                <article key={item.question} className="rounded-xl border border-border bg-bg-card p-6">
+                  <h3 className="font-semibold text-text-primary">{item.question}</h3>
+                  <p className="mt-3 text-sm leading-6 text-text-secondary">{item.answer}</p>
+                </article>
+              ))}
+            </div>
           </div>
         </section>
       </main>

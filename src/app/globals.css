@@ -23,6 +23,12 @@ body {
   font-family: var(--font-sans);
 }
 
+h1, h2, h3 { text-wrap: balance; }
+
+@media (pointer: coarse) {
+  :where(button, input, select, nav a) { min-block-size: 44px; }
+}
+
 /* Markdown content styles */
 .prose-dark h1,
 .prose-dark h2,

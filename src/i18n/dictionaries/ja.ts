@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 const ja: Dictionary = {
   metadata: {
     home: {
-      title: "SkillHubs — 最高の AI Agent Skills を見つけよう",
+      title: "SkillHubs — タスクからAIエージェントスキルを探す",
       description:
-        "あらゆる業界・職種向けの AI ワークフローを厳選したコレクション。高品質な AI スキルを閲覧・検索・共有できます。",
+        "タスクから再利用可能なAIエージェントのワークフローを検索し、出所と要件を確認して利用できます。",
       keywords: [
         "AI Skills",
         "AIスキル",
@@ -14,9 +14,9 @@ const ja: Dictionary = {
         "プロンプト",
         "Agent",
       ],
-      ogTitle: "SkillHubs — 最高の AI Agent Skills を見つけよう",
+      ogTitle: "SkillHubs — タスクからAIエージェントスキルを探す",
       ogDescription:
-        "あらゆる業界・職種向けの AI ワークフローを厳選したコレクション。AI を日々の仕事に本当に溶け込ませましょう。",
+        "タスクからAIエージェントのワークフローを探し、利用前に出所と要件を確認できます。",
     },
     submit: {
       title: "Skill を投稿",
@@ -25,11 +25,18 @@ const ja: Dictionary = {
     skillNotFound: "Skill が見つかりません",
   },
   hero: {
-    heading1: "Introducing",
-    heading2: "AI Skills.",
+    eyebrow: "SkillHubs · 厳選されたAIエージェントスキル",
+    heading1: "タスクに合う",
+    heading2: "AIスキルを探す。",
     description:
-      "単なるプロンプトではありません。厳選された AI スキルはタスク完了率を +16.2pp 向上させます（SkillsBench）。SkillHubs はワークフローの下書きを作り、ツールを整理し、あなたの働き方を学習します。",
-    cta: "Skills を見る",
+      "達成したいことから再利用可能なAIエージェントのワークフローを検索し、出所と要件を確認して、適したスキルをコピーまたはダウンロードできます。",
+    cta: "スキルを探す",
+    searchLabel: "やりたいことを入力してください",
+    searchPlaceholder: "「契約書を確認」や「製品概要を書く」など",
+    example: "例：「週次レポート」を検索 → 用途と出所を確認 → 詳細を開く → Markdownをコピーまたはダウンロード。",
+    howTitle: "目的から利用まで",
+    steps: ["自然な言葉で検索するか、役割・シーン・コレクションから探します。", "用途、作者、出所、バージョン、価格を確認して選びます。", "詳細を開き、Markdownをコピーまたはダウンロードして自分のエージェントに追加します。"],
+    safetyNote: "SkillHubsが第三者スキルを実行することはありません。導入前に指示内容と必要なツール・権限を確認してください。",
     ctaCli: "CLI をダウンロード",
     badge: "無料 & オープンソース",
   },
@@ -51,6 +58,9 @@ const ja: Dictionary = {
     coverageValue: "11 の職種 · 10 のシーン",
   },
   nav: {
+    primary: "メイン",
+    openMenu: "メニューを開く",
+    closeMenu: "メニューを閉じる",
     skills: "Skills",
     submit: "投稿",
     guide: "ガイド",
@@ -75,6 +85,16 @@ const ja: Dictionary = {
   skillGrid: {
     noResults: "該当する Skill が見つかりませんでした",
     noResultsHint: "検索キーワードやフィルターを調整してみてください",
+    results: "{count}件のスキルが一致",
+    clearFilters: "検索とフィルターを解除",
+  },
+  homeFaq: {
+    title: "スキルを使う前に",
+    items: [
+      { question: "AIスキルとは？", answer: "コンテキスト、手順、出力ガイドをまとめたMarkdownワークフローです。SkillHubsが実行するソフトウェアではありません。" },
+      { question: "適しているか判断するには？", answer: "詳細を読み、対象の役割・シーン、出所、作者、バージョン、価格、必要なツールや権限を確認してください。" },
+      { question: "見つからない場合は？", answer: "フィルターを解除し、短い言葉で再検索するか、役割・シーン・コレクションの一覧から探せます。" },
+    ],
   },
   skillCard: {
     featured: "おすすめ",

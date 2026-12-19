@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Skill, Role, Scene } from "@/lib/types";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
@@ -16,15 +16,36 @@ interface SkillGridProps {
   skills: Skill[];
   locale: Locale;
   dict: Dictionary;
-  authorMap?: Record<string, string>;
 }
 
-export default function SkillGrid({ skills, locale, dict, authorMap = {} }: SkillGridProps) {
+export default function SkillGrid({ skills, locale, dict }: SkillGridProps) {
   const [search, setSearch] = useState("");
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [selectedScene, setSelectedScene] = useState<Scene | null>(null);
   const [sortOption, setSortOption] = useState<SortOption>("latest");
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLHeadingElement>(null);
+
+  function resetFilters() {
+    setSearch("");
+    setSelectedRole(null);
+    setSelectedScene(null);
+    setSelectedCollection(null);
+    window.dispatchEvent(new Event("skillhub:reset"));
+  }
+
+  useEffect(() => {
+    function handleHeroSearch(event: Event) {
+      const { query } = (event as CustomEvent<{ query: string }>).detail;
+      setSearch(query);
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultsRef.current?.focus({ preventScroll: true });
+      });
+    }
+    window.addEventListener("skillhub:search", handleHeroSearch);
+    return () => window.removeEventListener("skillhub:search", handleHeroSearch);
+  }, []);
 
   const metaSkill = skills.find((s) => s.id === META_SKILL_ID);
   const regularSkillCount = skills.filter((s) => s.id !== META_SKILL_ID).length;
@@ -69,7 +90,7 @@ export default function SkillGrid({ skills, locale, dict, authorMap = {} }: Skil
   const sceneLabels = dict.scenes as Record<string, string>;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" aria-live="polite">
       <div className="flex justify-center">
         <SearchBar
           value={search}
@@ -94,6 +115,8 @@ export default function SkillGrid({ skills, locale, dict, authorMap = {} }: Skil
         collectionLabels={dict.collections}
       />
 
+      <h2 ref={resultsRef} tabIndex={-1} className="scroll-mt-24 text-sm font-normal text-text-muted outline-none">{dict.skillGrid.results.replace("{count}", String(filtered.length))}</h2>
+
       {/* Meta Skill — always visible at top when no search/filter active */}
       {metaSkill && !search && !selectedRole && !selectedScene && !selectedCollection && (
         <MetaSkillCard
@@ -110,6 +133,9 @@ export default function SkillGrid({ skills, locale, dict, authorMap = {} }: Skil
           <p className="mt-2 text-sm text-text-muted">
             {dict.skillGrid.noResultsHint}
           </p>
+          <button type="button" onClick={resetFilters} className="mt-5 min-h-11 rounded-lg border border-border px-4 text-sm font-medium text-text-primary hover:border-text-muted">
+            {dict.skillGrid.clearFilters}
+          </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

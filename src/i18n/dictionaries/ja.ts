@@ -26,10 +26,10 @@ const ja: Dictionary = {
   },
   hero: {
     eyebrow: "SkillHubs · 厳選されたAIエージェントスキル",
-    heading1: "Introducing",
-    heading2: "最適なスキルを見つける。",
+    heading1: "タスクに合う",
+    heading2: "AIスキルを探す。",
     description:
-      "単なるプロンプトではありません。厳選された AI スキルはタスク完了率を +16.2pp 向上させます（SkillsBench）。SkillHubs はワークフローの下書きを作り、ツールを整理し、あなたの働き方を学習します。",
+      "達成したいことから再利用可能なAIエージェントのワークフローを検索し、出所と要件を確認して、適したスキルをコピーまたはダウンロードできます。",
     cta: "スキルを探す",
     searchLabel: "やりたいことを入力してください",
     searchPlaceholder: "「契約書を確認」や「製品概要を書く」など",
@@ -58,6 +58,9 @@ const ja: Dictionary = {
     coverageValue: "11 の職種 · 10 のシーン",
   },
   nav: {
+    primary: "メイン",
+    openMenu: "メニューを開く",
+    closeMenu: "メニューを閉じる",
     skills: "Skills",
     submit: "投稿",
     guide: "ガイド",

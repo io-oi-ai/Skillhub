@@ -24,10 +24,10 @@ const en = {
   },
   hero: {
     eyebrow: "SkillHubs · Curated AI agent skills",
-    heading1: "Introducing",
-    heading2: "Find the right skill.",
+    heading1: "Find a skill for",
+    heading2: "the task at hand.",
     description:
-      "Not just prompts. Curated AI Skills improve task completion by +16.2pp (SkillsBench). SkillHubs drafts your workflows, organizes your tools, and learns how you work.",
+      "Search reusable AI agent workflows by the outcome you need, review their source and requirements, then copy or download the one that fits.",
     cta: "Find skills",
     searchLabel: "Describe what you need help with",
     searchPlaceholder: "Try “review a contract” or “write a product brief”",
@@ -56,6 +56,9 @@ const en = {
     coverageValue: "11 Roles · 10 Scenes",
   },
   nav: {
+    primary: "Primary",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
     skills: "Skills",
     submit: "Submit",
     guide: "Guide",

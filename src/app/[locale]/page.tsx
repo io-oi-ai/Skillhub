@@ -4,8 +4,7 @@ import SkillGrid from "@/components/SkillGrid";
 import CrtTerminal from "@/components/CrtTerminal";
 import { JsonLd } from "@/components/JsonLd";
 import { getAllSkills } from "@/lib/skills";
-import { supabase } from "@/lib/supabase";
-import { isValidLocale, type Locale } from "@/i18n/config";
+import { isValidLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { notFound } from "next/navigation";
 import HeroSkillSearch from "@/components/HeroSkillSearch";
@@ -14,28 +13,13 @@ export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ locale: string }>;
-  searchParams: Promise<{ q?: string }>;
 }
 
-export default async function Home({ params, searchParams }: Props) {
+export default async function Home({ params }: Props) {
   const { locale } = await params;
-  const { q = "" } = await searchParams;
   if (!isValidLocale(locale)) notFound();
   const dict = await getDictionary(locale);
   const { skills } = await getAllSkills();
-
-  // Batch-fetch author usernames for skills with user_id
-  const userIds = [...new Set(skills.map((s) => s.userId).filter(Boolean))] as string[];
-  let authorMap: Record<string, string> = {};
-  if (userIds.length > 0) {
-    const { data: profiles } = await supabase
-      .from("profiles")
-      .select("id, username")
-      .in("id", userIds);
-    if (profiles) {
-      authorMap = Object.fromEntries(profiles.map((p) => [p.id, p.username]));
-    }
-  }
 
   const websiteSchema = {
     "@context": "https://schema.org",
@@ -88,7 +72,6 @@ export default async function Home({ params, searchParams }: Props) {
               </p>
 
               <HeroSkillSearch
-                action={locale === "en" ? "/" : `/${locale}`}
                 label={dict.hero.searchLabel}
                 placeholder={dict.hero.searchPlaceholder}
                 buttonLabel={dict.hero.cta}
@@ -224,7 +207,7 @@ export default async function Home({ params, searchParams }: Props) {
         {/* Skills */}
         <section id="skills" className="border-t border-border px-4 py-12 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-7xl">
-            <SkillGrid skills={skills} locale={locale} dict={dict} authorMap={authorMap} initialSearch={q} />
+            <SkillGrid skills={skills} locale={locale} dict={dict} />
           </div>
         </section>
 

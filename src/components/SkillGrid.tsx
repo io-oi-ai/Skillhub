@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Skill, Role, Scene } from "@/lib/types";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries/en";
@@ -16,16 +16,28 @@ interface SkillGridProps {
   skills: Skill[];
   locale: Locale;
   dict: Dictionary;
-  authorMap?: Record<string, string>;
-  initialSearch?: string;
 }
 
-export default function SkillGrid({ skills, locale, dict, authorMap = {}, initialSearch = "" }: SkillGridProps) {
-  const [search, setSearch] = useState(initialSearch);
+export default function SkillGrid({ skills, locale, dict }: SkillGridProps) {
+  const [search, setSearch] = useState("");
   const [selectedRole, setSelectedRole] = useState<Role | null>(null);
   const [selectedScene, setSelectedScene] = useState<Scene | null>(null);
   const [sortOption, setSortOption] = useState<SortOption>("latest");
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
+  const resultsRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    function handleHeroSearch(event: Event) {
+      const { query } = (event as CustomEvent<{ query: string }>).detail;
+      setSearch(query);
+      requestAnimationFrame(() => {
+        resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        resultsRef.current?.focus({ preventScroll: true });
+      });
+    }
+    window.addEventListener("skillhub:search", handleHeroSearch);
+    return () => window.removeEventListener("skillhub:search", handleHeroSearch);
+  }, []);
 
   const metaSkill = skills.find((s) => s.id === META_SKILL_ID);
   const regularSkillCount = skills.filter((s) => s.id !== META_SKILL_ID).length;
@@ -95,7 +107,7 @@ export default function SkillGrid({ skills, locale, dict, authorMap = {}, initia
         collectionLabels={dict.collections}
       />
 
-      <p className="text-sm text-text-muted">{dict.skillGrid.results.replace("{count}", String(filtered.length))}</p>
+      <h2 ref={resultsRef} tabIndex={-1} className="scroll-mt-24 text-sm font-normal text-text-muted outline-none">{dict.skillGrid.results.replace("{count}", String(filtered.length))}</h2>
 
       {/* Meta Skill — always visible at top when no search/filter active */}
       {metaSkill && !search && !selectedRole && !selectedScene && !selectedCollection && (

@@ -49,7 +49,11 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
     a.download = `${skill.id}.md`;
     a.click();
     URL.revokeObjectURL(url);
-    posthog.capture("skill_download_succeeded", { skill_id: skill.id, access: "free" });
+    posthog.capture("skill_download_initiated", {
+      skill_id: skill.id,
+      delivery: "client_generated_markdown",
+      access: isPremium ? "subscription" : "free",
+    });
     fetch(`/api/skills/${skill.id}/download`, { method: "POST" }).catch(() => {});
   }
 

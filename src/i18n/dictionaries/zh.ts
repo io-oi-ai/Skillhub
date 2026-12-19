@@ -26,10 +26,10 @@ const zh: Dictionary = {
   },
   hero: {
     eyebrow: "SkillHubs · 精选 AI Agent 技能目录",
-    heading1: "Introducing",
-    heading2: "找到合适的技能。",
+    heading1: "按任务查找",
+    heading2: "合适的 AI 技能。",
     description:
-      "不只是提示词。经研究验证，精选 AI Skills 可将任务完成率提升 16.2 个百分点（SkillsBench）。SkillHubs 为你起草工作流、整理工具，学习你的工作方式。",
+      "用你想完成的任务搜索可复用的 AI Agent 工作流，核对来源和使用要求，再复制或下载适合的技能。",
     cta: "查找技能",
     searchLabel: "描述你想完成的任务",
     searchPlaceholder: "试试“审阅合同”或“写产品需求”",
@@ -58,6 +58,9 @@ const zh: Dictionary = {
     coverageValue: "11 种角色 · 10 个场景",
   },
   nav: {
+    primary: "主导航",
+    openMenu: "打开菜单",
+    closeMenu: "关闭菜单",
     skills: "Skills",
     submit: "提交",
     guide: "指南",

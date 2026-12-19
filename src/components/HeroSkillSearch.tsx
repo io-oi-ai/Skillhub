@@ -1,7 +1,7 @@
 "use client";
 
 import posthog from "posthog-js";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 interface HeroSkillSearchProps {
   label: string;
@@ -13,6 +13,12 @@ interface HeroSkillSearchProps {
 
 export default function HeroSkillSearch({ label, placeholder, buttonLabel, hint, locale }: HeroSkillSearchProps) {
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    const reset = () => setQuery("");
+    window.addEventListener("skillhub:reset", reset);
+    return () => window.removeEventListener("skillhub:reset", reset);
+  }, []);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

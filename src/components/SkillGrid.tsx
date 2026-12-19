@@ -26,6 +26,14 @@ export default function SkillGrid({ skills, locale, dict }: SkillGridProps) {
   const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
   const resultsRef = useRef<HTMLHeadingElement>(null);
 
+  function resetFilters() {
+    setSearch("");
+    setSelectedRole(null);
+    setSelectedScene(null);
+    setSelectedCollection(null);
+    window.dispatchEvent(new Event("skillhub:reset"));
+  }
+
   useEffect(() => {
     function handleHeroSearch(event: Event) {
       const { query } = (event as CustomEvent<{ query: string }>).detail;
@@ -125,7 +133,7 @@ export default function SkillGrid({ skills, locale, dict }: SkillGridProps) {
           <p className="mt-2 text-sm text-text-muted">
             {dict.skillGrid.noResultsHint}
           </p>
-          <button type="button" onClick={() => { setSearch(""); setSelectedRole(null); setSelectedScene(null); setSelectedCollection(null); }} className="mt-5 min-h-11 rounded-lg border border-border px-4 text-sm font-medium text-text-primary hover:border-text-muted">
+          <button type="button" onClick={resetFilters} className="mt-5 min-h-11 rounded-lg border border-border px-4 text-sm font-medium text-text-primary hover:border-text-muted">
             {dict.skillGrid.clearFilters}
           </button>
         </div>

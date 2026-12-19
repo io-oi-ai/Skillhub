@@ -1,9 +1,9 @@
 const en = {
   metadata: {
     home: {
-      title: "SkillHubs — Discover the Best AI Agent Skills",
+      title: "SkillHubs — Find AI Agent Skills by Task",
       description:
-        "A curated collection of AI workflows for every industry and role. Browse, search, and share high-quality AI Skills.",
+        "Search reusable AI agent workflows by task, review their source and requirements, then copy or download the skill that fits.",
       keywords: [
         "AI Skills",
         "AI Workflows",
@@ -12,9 +12,9 @@ const en = {
         "Prompts",
         "Agent",
       ],
-      ogTitle: "SkillHubs — Discover the Best AI Agent Skills",
+      ogTitle: "SkillHubs — Find AI Agent Skills by Task",
       ogDescription:
-        "A curated collection of AI workflows for every industry and role. Let AI truly integrate into your daily work.",
+        "Search AI agent workflows by task and review their source and requirements before you use them.",
     },
     submit: {
       title: "Submit Skill",

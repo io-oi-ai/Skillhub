@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 const ja: Dictionary = {
   metadata: {
     home: {
-      title: "SkillHubs — 最高の AI Agent Skills を見つけよう",
+      title: "SkillHubs — タスクからAIエージェントスキルを探す",
       description:
-        "あらゆる業界・職種向けの AI ワークフローを厳選したコレクション。高品質な AI スキルを閲覧・検索・共有できます。",
+        "タスクから再利用可能なAIエージェントのワークフローを検索し、出所と要件を確認して利用できます。",
       keywords: [
         "AI Skills",
         "AIスキル",
@@ -14,9 +14,9 @@ const ja: Dictionary = {
         "プロンプト",
         "Agent",
       ],
-      ogTitle: "SkillHubs — 最高の AI Agent Skills を見つけよう",
+      ogTitle: "SkillHubs — タスクからAIエージェントスキルを探す",
       ogDescription:
-        "あらゆる業界・職種向けの AI ワークフローを厳選したコレクション。AI を日々の仕事に本当に溶け込ませましょう。",
+        "タスクからAIエージェントのワークフローを探し、利用前に出所と要件を確認できます。",
     },
     submit: {
       title: "Skill を投稿",

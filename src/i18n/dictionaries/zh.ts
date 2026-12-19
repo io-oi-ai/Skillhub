@@ -3,9 +3,9 @@ import type { Dictionary } from "./en";
 const zh: Dictionary = {
   metadata: {
     home: {
-      title: "SkillHubs — 发现最好的 AI Agent Skills",
+      title: "SkillHubs — 按任务查找 AI Agent 技能",
       description:
-        "面向各行业、各职业的 AI 工作流集合站，浏览、搜索和分享高质量的 AI Skills",
+        "按任务搜索可复用的 AI Agent 工作流，核对来源和使用要求，再复制或下载适合的技能。",
       keywords: [
         "AI Skills",
         "AI 工作流",
@@ -14,9 +14,9 @@ const zh: Dictionary = {
         "提示词",
         "Agent",
       ],
-      ogTitle: "SkillHubs — 发现最好的 AI Agent Skills",
+      ogTitle: "SkillHubs — 按任务查找 AI Agent 技能",
       ogDescription:
-        "面向各行业、各职业的 AI 工作流集合站，让 AI 真正融入你的日常工作",
+        "按任务搜索 AI Agent 工作流，并在使用前核对来源和要求。",
     },
     submit: {
       title: "提交 Skill",

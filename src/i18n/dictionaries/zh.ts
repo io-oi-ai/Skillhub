@@ -286,7 +286,7 @@ const zh: Dictionary = {
           },
           {
             title: "下载 .md 文件",
-            description: "免费 Skill 可直接下载。付费 Skill 需要先登录；已为账号解锁、单独购买成功，或订阅符合条件且仍有剩余下载额度时，才可下载。",
+            description: "免费 Skill 可直接下载。付费 Skill 需要先登录；账号已有解锁记录，或订阅符合条件且仍有剩余下载额度时，才可下载。若已付款但尚未解锁，请勿重复购买，并通过网站页脚联系支持。",
           },
           {
             title: "在 Claude Code 中使用",
@@ -399,7 +399,7 @@ const zh: Dictionary = {
     faq: {
       title: "常见问题",
       items: [
-        { q: "什么是 Premium Skill？", a: "Premium Skill 是付费工作流。单独购买成功、已为账号解锁，或 Pro 订阅符合条件且仍有剩余下载额度时，可以下载。" },
+        { q: "什么是 Premium Skill？", a: "Premium Skill 是付费工作流。账号已有解锁记录，或 Pro 订阅符合条件且仍有剩余下载额度时，可以下载。若已付款但尚未解锁，请勿重复购买，并通过网站页脚联系支持。" },
         { q: "可以取消订阅吗？", a: "是的，你可以随时取消。取消后，Pro 访问权限将持续到当前计费周期结束。" },
         { q: "支持哪些支付方式？", a: "我们通过支付服务商支持所有主流信用卡、借记卡以及多种本地支付方式。" },
         { q: "有免费试用吗？", a: "我们目前不提供免费试用，但你可以免费浏览所有 Skill，并按次购买，再决定是否订阅。" },
@@ -490,8 +490,8 @@ const zh: Dictionary = {
   paymentSuccess: {
     title: "支付成功！",
     subscriptionDescription:
-      "你的 Pro 订阅已激活。每月享受高级 Skill 下载额度。",
-    purchaseDescription: "你已拥有此 Skill，可随时从你的收藏中下载。",
+      "结算已完成。下载 Premium Skill 仍需订阅符合条件且有剩余下载额度；若尚未解锁，请勿重复购买，并通过网站页脚联系支持。",
+    purchaseDescription: "结算已完成。账号出现对应解锁记录后才可下载；若尚未解锁，请勿重复购买，并通过网站页脚联系支持。",
     cta: "返回首页",
     browsePremium: "浏览高级 Skill",
   },

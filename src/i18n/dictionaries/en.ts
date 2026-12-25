@@ -286,7 +286,7 @@ const en = {
           },
           {
             title: "Download .md File",
-            description: 'Free Skills download directly. For a paid Skill, sign in; you can download it if it is already unlocked for your account, after an individual purchase, or through an eligible subscription with downloads remaining.',
+            description: 'Free Skills download directly. For a paid Skill, sign in; you can download it when your account has an unlock record or through an eligible subscription with downloads remaining. If you already paid but access is not unlocked, do not purchase again—contact support through the site footer.',
           },
           {
             title: "Use in Claude Code",
@@ -399,7 +399,7 @@ const en = {
     faq: {
       title: "Frequently Asked Questions",
       items: [
-        { q: "What are Premium Skills?", a: "Premium Skills are paid workflows. You can download one after an individual purchase, if it is already unlocked for your account, or through an eligible Pro subscription while downloads remain." },
+        { q: "What are Premium Skills?", a: "Premium Skills are paid workflows. You can download one when your account has an unlock record or through an eligible Pro subscription while downloads remain. If you already paid but access is not unlocked, do not purchase again—contact support through the site footer." },
         { q: "Can I cancel my subscription?", a: "Yes, you can cancel anytime. Your Pro access continues until the end of the current billing period." },
         { q: "What payment methods are accepted?", a: "We accept all major credit cards, debit cards, and various local payment methods through our payment provider." },
         { q: "Is there a free trial?", a: "We don't offer a free trial, but you can browse all Skills for free and pay per download before committing to a subscription." },
@@ -504,9 +504,9 @@ const en = {
   paymentSuccess: {
     title: "Payment Successful!",
     subscriptionDescription:
-      "Your Pro subscription is now active. Enjoy premium skill downloads every month.",
+      "Your checkout has completed. Premium downloads require an eligible subscription and downloads remaining. If access is not unlocked, do not purchase again—contact support through the site footer.",
     purchaseDescription:
-      "You now own this skill. Download it anytime from your library.",
+      "Your checkout has completed. Download access appears after an unlock record is added to your account. If access is not unlocked, do not purchase again—contact support through the site footer.",
     cta: "Back to Home",
     browsePremium: "Browse Premium Skills",
   },

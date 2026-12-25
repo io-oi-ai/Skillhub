@@ -16,11 +16,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isValidLocale(locale)) return {};
   const dict = await getDictionary(locale);
   const baseUrl = "https://skillhubs.cc";
+  const pageUrl = locale === "en" ? `${baseUrl}/guide` : `${baseUrl}/${locale}/guide`;
   return {
     title: dict.guide.title,
-    description: "Learn how to discover, download, install, and create AI agent skills on SkillHubs. Step-by-step guide for getting started.",
+    description: dict.guide.subtitle,
     alternates: {
-      canonical: `${baseUrl}/guide`,
+      canonical: pageUrl,
       languages: {
         en: `${baseUrl}/guide`,
         "zh-CN": `${baseUrl}/zh/guide`,
@@ -38,15 +39,18 @@ export default async function GuidePage({ params }: Props) {
   const s = g.sections;
 
   const baseUrl = "https://skillhubs.cc";
+  const localePrefix = locale === "en" ? "" : `/${locale}`;
+  const homeUrl = `${baseUrl}${localePrefix}`;
+  const pageUrl = `${homeUrl}/guide`;
   const articleSchema = {
     "@context": "https://schema.org",
     "@type": "Article",
     headline: g.title,
-    description: "Learn how to discover, download, install, and create AI agent skills on SkillHubs.",
-    url: `${baseUrl}/guide`,
+    description: g.subtitle,
+    url: pageUrl,
     author: { "@type": "Organization", name: "SkillHubs", url: baseUrl },
     publisher: { "@type": "Organization", name: "SkillHubs", url: baseUrl, logo: { "@type": "ImageObject", url: `${baseUrl}/og-image.png` } },
-    mainEntityOfPage: `${baseUrl}/guide`,
+    mainEntityOfPage: pageUrl,
     inLanguage: locale === "zh" ? "zh-CN" : locale === "ja" ? "ja" : "en",
   };
 
@@ -54,8 +58,8 @@ export default async function GuidePage({ params }: Props) {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: baseUrl },
-      { "@type": "ListItem", position: 2, name: g.title, item: `${baseUrl}/guide` },
+      { "@type": "ListItem", position: 1, name: "Home", item: homeUrl },
+      { "@type": "ListItem", position: 2, name: g.title, item: pageUrl },
     ],
   };
 

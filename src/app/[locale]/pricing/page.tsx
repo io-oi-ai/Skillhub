@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
   const dict = await getDictionary(locale);
-  return { title: `${dict.pricing.title} | SkillHubs` };
+  return { title: dict.pricing.title };
 }
 
 export default async function PricingPage({ params }: Props) {

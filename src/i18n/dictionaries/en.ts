@@ -286,7 +286,7 @@ const en = {
           },
           {
             title: "Download .md File",
-            description: 'Click the "Download .md" button on any Skill card to get the Markdown file.',
+            description: 'Free Skills download directly. For a paid Skill, sign in; you can download it if it is already unlocked for your account, after an individual purchase, or through an eligible subscription with downloads remaining.',
           },
           {
             title: "Use in Claude Code",
@@ -362,7 +362,7 @@ const en = {
   },
   pricing: {
     title: "Simple, Transparent Pricing",
-    subtitle: "Start free, pay per download, or go Pro for unlimited access to every Skill — including Premium exclusives.",
+    subtitle: "Browse all Skills for free. Download free Skills, purchase a paid Skill individually, or use an eligible Pro subscription while downloads remain.",
     free: {
       name: "Free",
       price: "$0",
@@ -373,8 +373,8 @@ const en = {
     monthly: {
       name: "Pro Monthly",
       period: "/ month",
-      description: "Unlimited downloads and Premium Skills access",
-      features: ["Unlimited Skill downloads", "Access Premium-only Skills", "Priority support", "Pro badge on profile", "Early access to new features"],
+      description: "Premium Skill downloads with an eligible subscription",
+      features: ["Download eligible Premium Skills while downloads remain", "Access Skills already unlocked for your account", "Priority support", "Pro badge on profile", "Early access to new features"],
       cta: "Subscribe",
       badge: "Most Popular",
     },
@@ -382,7 +382,7 @@ const en = {
       name: "Pro Yearly",
       period: "/ year",
       description: "Everything in Pro Monthly, save 17%",
-      features: ["Unlimited Skill downloads", "Access Premium-only Skills", "Priority support", "Pro badge on profile", "Early access to new features", "Save $20.88 vs monthly"],
+      features: ["Download eligible Premium Skills while downloads remain", "Access Skills already unlocked for your account", "Priority support", "Pro badge on profile", "Early access to new features", "Save $20.88 vs monthly"],
       cta: "Subscribe",
       badge: "Best Value",
     },
@@ -399,7 +399,7 @@ const en = {
     faq: {
       title: "Frequently Asked Questions",
       items: [
-        { q: "What are Premium Skills?", a: "Premium Skills are high-quality, curated workflows created by expert contributors. They go through additional review and are available exclusively to Pro subscribers." },
+        { q: "What are Premium Skills?", a: "Premium Skills are paid workflows. You can download one after an individual purchase, if it is already unlocked for your account, or through an eligible Pro subscription while downloads remain." },
         { q: "Can I cancel my subscription?", a: "Yes, you can cancel anytime. Your Pro access continues until the end of the current billing period." },
         { q: "What payment methods are accepted?", a: "We accept all major credit cards, debit cards, and various local payment methods through our payment provider." },
         { q: "Is there a free trial?", a: "We don't offer a free trial, but you can browse all Skills for free and pay per download before committing to a subscription." },

@@ -14,7 +14,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   if (!isValidLocale(locale)) return {};
   const dict = await getDictionary(locale);
-  return { title: dict.pricing.title };
+  const baseUrl = "https://skillhubs.cc";
+  const canonical = locale === "en" ? `${baseUrl}/pricing` : `${baseUrl}/${locale}/pricing`;
+
+  return {
+    title: dict.pricing.title,
+    alternates: {
+      canonical,
+      languages: {
+        en: `${baseUrl}/pricing`,
+        "zh-CN": `${baseUrl}/zh/pricing`,
+        ja: `${baseUrl}/ja/pricing`,
+      },
+    },
+  };
 }
 
 export default async function PricingPage({ params }: Props) {

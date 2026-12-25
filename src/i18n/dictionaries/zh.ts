@@ -286,7 +286,7 @@ const zh: Dictionary = {
           },
           {
             title: "下载 .md 文件",
-            description: "在任意 Skill 卡片上点击「下载 .md」按钮，即可获取 Markdown 文件。",
+            description: "免费 Skill 可直接下载。付费 Skill 需要先登录；已为账号解锁、单独购买成功，或订阅符合条件且仍有剩余下载额度时，才可下载。",
           },
           {
             title: "在 Claude Code 中使用",
@@ -362,7 +362,7 @@ const zh: Dictionary = {
   },
   pricing: {
     title: "简洁透明的定价",
-    subtitle: "免费浏览，按次下载，或升级 Pro 无限畅享所有 Skill — 包括 Premium 专属内容。",
+    subtitle: "所有 Skill 均可免费浏览。免费 Skill 可直接下载；付费 Skill 可单独购买，或在 Pro 订阅符合条件且仍有剩余下载额度时下载。",
     free: {
       name: "免费版",
       price: "$0",
@@ -373,8 +373,8 @@ const zh: Dictionary = {
     monthly: {
       name: "Pro 月付",
       period: "/ 月",
-      description: "无限下载和 Premium Skill 访问",
-      features: ["无限下载 Skill", "访问 Premium 专属 Skill", "优先支持", "个人主页 Pro 徽章", "新功能抢先体验"],
+      description: "通过符合条件的订阅下载 Premium Skill",
+      features: ["在仍有剩余下载额度时下载符合条件的 Premium Skill", "访问已为账号解锁的 Skill", "优先支持", "个人主页 Pro 徽章", "新功能抢先体验"],
       cta: "立即订阅",
       badge: "最受欢迎",
     },
@@ -382,7 +382,7 @@ const zh: Dictionary = {
       name: "Pro 年付",
       period: "/ 年",
       description: "包含月付所有权益，节省 17%",
-      features: ["无限下载 Skill", "访问 Premium 专属 Skill", "优先支持", "个人主页 Pro 徽章", "新功能抢先体验", "比月付节省 $20.88"],
+      features: ["在仍有剩余下载额度时下载符合条件的 Premium Skill", "访问已为账号解锁的 Skill", "优先支持", "个人主页 Pro 徽章", "新功能抢先体验", "比月付节省 $20.88"],
       cta: "立即订阅",
       badge: "最划算",
     },
@@ -399,7 +399,7 @@ const zh: Dictionary = {
     faq: {
       title: "常见问题",
       items: [
-        { q: "什么是 Premium Skill？", a: "Premium Skill 是由专家贡献者创建的高质量、精选工作流。它们经过额外审核，仅对 Pro 订阅用户开放。" },
+        { q: "什么是 Premium Skill？", a: "Premium Skill 是付费工作流。单独购买成功、已为账号解锁，或 Pro 订阅符合条件且仍有剩余下载额度时，可以下载。" },
         { q: "可以取消订阅吗？", a: "是的，你可以随时取消。取消后，Pro 访问权限将持续到当前计费周期结束。" },
         { q: "支持哪些支付方式？", a: "我们通过支付服务商支持所有主流信用卡、借记卡以及多种本地支付方式。" },
         { q: "有免费试用吗？", a: "我们目前不提供免费试用，但你可以免费浏览所有 Skill，并按次购买，再决定是否订阅。" },

@@ -16,9 +16,9 @@ interface DownloadGateProps {
 }
 
 const feedbackCopy = {
-  en: { retry: "Could not verify access. Please try again.", pending: "Your payment or subscription access is still being verified. Please do not pay again.", checkout: "Checkout could not be started. Please try again." },
-  zh: { retry: "暂时无法核验访问权限，请重试。", pending: "付款或订阅权益仍在核验中，请勿重复付款。", checkout: "暂时无法发起结账，请重试。" },
-  ja: { retry: "アクセス権を確認できませんでした。もう一度お試しください。", pending: "支払いまたはサブスクリプション権限を確認中です。再度支払わないでください。", checkout: "決済を開始できませんでした。もう一度お試しください。" },
+  en: { retry: "Could not verify access. Please try again.", pending: "Your purchase is still being confirmed. Please do not pay again.", recheck: "Check purchase again", checkout: "Checkout could not be started. Please try again." },
+  zh: { retry: "暂时无法核验访问权限，请重试。", pending: "单购付款仍在确认中，请勿重复付款。", recheck: "重新核验单购", checkout: "暂时无法发起结账，请重试。" },
+  ja: { retry: "アクセス権を確認できませんでした。もう一度お試しください。", pending: "個別購入の支払いを確認中です。再度支払わないでください。", recheck: "購入を再確認", checkout: "決済を開始できませんでした。もう一度お試しください。" },
 } as const;
 
 export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, size = "sm" }: DownloadGateProps) {
@@ -50,6 +50,12 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
       .then((result) => {
         if (!active || !result) return;
         if (result.responseOk) {
+          if (returnedFromCheckout && result.reason !== "purchased") {
+            setHasAccess(false);
+            setCanPurchase(false);
+            setFeedback(messages.pending);
+            return;
+          }
           setHasAccess(Boolean(result.hasAccess));
           if (result.hasAccess) {
             setCanPurchase(true);
@@ -86,6 +92,19 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
     setFeedback(null);
 
     try {
+      if (returnedFromCheckout && hasAccess !== true) {
+        const accessResponse = await fetch(`/api/skills/${skill.id}/access`);
+        const accessResult = await accessResponse.json().catch(() => null);
+        if (!accessResponse.ok || accessResult?.reason !== "purchased") {
+          setHasAccess(false);
+          setCanPurchase(false);
+          setFeedback(accessResponse.status >= 500 ? messages.retry : messages.pending);
+          return;
+        }
+        setHasAccess(true);
+        setCanPurchase(true);
+      }
+
       const delivery = await fetch(`/api/skills/${skill.id}/download`, { method: "POST" });
 
     if (!delivery.ok) {
@@ -143,15 +162,16 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
   }
 
   const needsPurchase = isPremium && hasAccess === false && canPurchase;
-  const label = needsPurchase ? buyLabel : downloadLabel;
+  const awaitingSinglePurchase = returnedFromCheckout && hasAccess !== true;
+  const label = awaitingSinglePurchase ? messages.recheck : needsPurchase ? buyLabel : downloadLabel;
 
   if (size === "sm") {
     return (
       <span className="relative inline-flex">
       <button
         onClick={handleDownload}
-        title={feedback ?? label}
-        aria-label={feedback ?? label}
+        title={feedback ? `${label}: ${feedback}` : label}
+        aria-label={feedback ? `${label}: ${feedback}` : label}
         className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-bg-primary hover:text-accent"
       >
         {needsPurchase ? (
@@ -174,6 +194,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
   }
 
   return (
+    <span className="inline-flex flex-col items-start gap-1">
     <button
       onClick={handleDownload}
       className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-secondary transition-colors hover:border-accent/50 hover:text-text-primary"
@@ -187,7 +208,9 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
         </svg>
       )}
-      {feedback ?? label}
+      {label}
     </button>
+    {feedback && <span role="alert" className="max-w-sm text-xs text-text-secondary">{feedback}</span>}
+    </span>
   );
 }

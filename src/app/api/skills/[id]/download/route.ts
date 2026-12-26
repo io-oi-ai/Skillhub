@@ -39,27 +39,35 @@ export async function POST(
     // Author can always download their own skill
     if (skill.userId !== user.id) {
       // Check if already purchased
-      const { data: purchase } = await admin
+      const { data: purchase, error: purchaseError } = await admin
         .from("skill_purchases")
         .select("id")
         .eq("user_id", user.id)
         .eq("skill_id", id)
         .single();
 
+      if (purchaseError && purchaseError.code !== "PGRST116") {
+        return NextResponse.json({ error: "Unable to verify purchase" }, { status: 503 });
+      }
+
       if (!purchase) {
         // Check subscription downloads
-        const { data: profile } = await admin
+        const { data: profile, error: profileError } = await admin
           .from("profiles")
-          .select("plan, subscription_downloads_remaining")
+          .select("plan, subscription_downloads_remaining, is_pro, subscription_status")
           .eq("id", user.id)
           .single();
+
+        if (profileError) {
+          return NextResponse.json({ error: "Unable to verify subscription" }, { status: 503 });
+        }
 
         if (
           profile?.plan === "pro" &&
           profile.subscription_downloads_remaining > 0
         ) {
           // Deduct subscription download + record as subscription purchase
-          await admin
+          const { error: decrementError } = await admin
             .from("profiles")
             .update({
               subscription_downloads_remaining:
@@ -67,7 +75,11 @@ export async function POST(
             })
             .eq("id", user.id);
 
-          await admin.from("skill_purchases").upsert(
+          if (decrementError) {
+            return NextResponse.json({ error: "Unable to record download" }, { status: 503 });
+          }
+
+          const { error: unlockError } = await admin.from("skill_purchases").upsert(
             {
               user_id: user.id,
               skill_id: id,
@@ -76,6 +88,18 @@ export async function POST(
               source: "subscription",
             },
             { onConflict: "user_id,skill_id" }
+          );
+          if (unlockError) {
+            return NextResponse.json({ error: "Unable to record unlock" }, { status: 503 });
+          }
+        } else if (
+          profile?.is_pro &&
+          profile.subscription_status !== "past_due" &&
+          profile.plan !== "pro"
+        ) {
+          return NextResponse.json(
+            { error: "Subscription entitlement is still being verified" },
+            { status: 409 }
           );
         } else {
           return NextResponse.json(

@@ -5,6 +5,7 @@ import {
   type BillingPlan,
 } from "@/lib/billing";
 import { createSupabaseAdmin, type Json } from "@/lib/supabase-admin";
+import { isTrustedSingleSkillOrder } from "@/lib/download-entitlement";
 
 export async function POST(request: Request) {
   // Critical: read as raw text, not JSON — per skill guidance
@@ -51,9 +52,13 @@ export async function POST(request: Request) {
       .from("profiles")
       .select("id, subscription_order_id, subscription_plan")
       .limit(1);
-    const { data: profile } = metadataUserId
+    const profileResult = metadataUserId
       ? await profileQuery.eq("id", metadataUserId).maybeSingle()
       : await profileQuery.eq("billing_email", buyerEmail).maybeSingle();
+    if (profileResult.error) {
+      throw new Error(`Webhook processing failed: ${profileResult.error.message}`);
+    }
+    const profile = profileResult.data;
 
     const normalizedStatus = (() => {
       switch (event.eventType) {
@@ -77,7 +82,7 @@ export async function POST(request: Request) {
 
     const productType = event.eventType.startsWith("subscription.") ? "subscription" : "onetime";
 
-    await supabase.from("billing_orders").upsert(
+    const { error: orderError } = await supabase.from("billing_orders").upsert(
       [{
         order_id: orderId,
         user_id: profile?.id ?? null,
@@ -97,6 +102,7 @@ export async function POST(request: Request) {
       }],
       { onConflict: "order_id" }
     );
+    if (orderError) throw new Error(`Webhook processing failed: ${orderError.message}`);
 
     console.log(`[Pancake Webhook] ${event.eventType}`, {
       orderId: event.data.orderId,
@@ -110,23 +116,40 @@ export async function POST(request: Request) {
 
     switch (event.eventType) {
       case "order.completed":
-        if (
-          productId === getSingleSkillProductId() &&
-          profile?.id &&
-          typeof metadata.skillId === "string"
-        ) {
+        if (isTrustedSingleSkillOrder({
+          orderId,
+          mode: event.mode,
+          entitlementMode: process.env.PANCAKE_ENTITLEMENT_MODE ?? "prod",
+          productId,
+          singleSkillProductId: getSingleSkillProductId(),
+          metadataUserId,
+          profileId: profile?.id ?? null,
+          skillId: metadata.skillId,
+        })) {
+          const linkedProfileId = profile!.id;
+          const linkedSkillId = metadata.skillId as string;
+          const existingResult = await supabase
+            .from("skill_purchases")
+            .select("id")
+            .eq("user_id", linkedProfileId)
+            .eq("skill_id", linkedSkillId)
+            .maybeSingle();
+          if (existingResult.error) {
+            throw new Error(`Webhook processing failed: ${existingResult.error.message}`);
+          }
+          if (existingResult.data) break;
+
           const { error: purchaseError } = await supabase
             .from("skill_purchases")
-            .upsert(
+            .insert(
               {
-                user_id: profile.id,
-                skill_id: metadata.skillId,
+                user_id: linkedProfileId,
+                skill_id: linkedSkillId,
                 provider: "waffo",
                 external_order_id: orderId,
                 price: amount ?? 0,
                 source: "purchase",
-              },
-              { onConflict: "user_id,skill_id" }
+              }
             );
 
           if (purchaseError) {
@@ -136,7 +159,9 @@ export async function POST(request: Request) {
           console.error("[Pancake Webhook] Ignored unlinked one-time order", {
             orderId,
             productId,
+            mode: event.mode,
             hasProfile: Boolean(profile?.id),
+            hasUserId: metadataUserId !== null,
             hasSkillId: typeof metadata.skillId === "string",
           });
         }

@@ -390,7 +390,7 @@ const en = {
       title: "Pay Per Download",
       description: "Not ready to subscribe? Purchase individual Skills one at a time.",
       unit: "/ download",
-      cta: "Buy a Download",
+      cta: "Choose a Paid Skill",
     },
     trial: {
       toggle: "Enable trial for subscription checkout",

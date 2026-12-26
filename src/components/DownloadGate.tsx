@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import type { Skill } from "@/lib/types";
 import { buildSkillMarkdown } from "@/lib/skill-markdown";
@@ -17,14 +17,22 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
   const { user } = useAuth();
   const isPremium = skill.priceType === "paid" && skill.price > 0;
   const [hasAccess, setHasAccess] = useState<boolean | null>(isPremium ? null : true);
+  const [canPurchase, setCanPurchase] = useState(true);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     if (!isPremium) return;
     let active = true;
     fetch(`/api/skills/${skill.id}/access`)
-      .then(async (response) => response.ok ? response.json() : null)
+      .then(async (response) => {
+        const result = await response.json().catch(() => null);
+        return result ? { ...result, responseOk: response.ok } : null;
+      })
       .then((result) => {
-        if (active && result) setHasAccess(Boolean(result.hasAccess));
+        if (active && result) {
+          setHasAccess(Boolean(result.hasAccess));
+          setCanPurchase(result.canPurchase !== false);
+        }
       })
       .catch(() => {});
     return () => { active = false; };
@@ -39,8 +47,11 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
   async function handleDownload(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
 
-    const delivery = await fetch(`/api/skills/${skill.id}/download`, { method: "POST" });
+    try {
+      const delivery = await fetch(`/api/skills/${skill.id}/download`, { method: "POST" });
 
     if (!delivery.ok) {
       if (delivery.status === 401 || (isPremium && !user)) {
@@ -48,7 +59,9 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
         return;
       }
 
-      if (delivery.status !== 403 || !isPremium) return;
+      if (delivery.status !== 403 || !isPremium || !canPurchase) {
+        return;
+      }
 
       // The server is the source of truth. Only offer checkout after it denies access.
       const res = await fetch("/api/checkout", {
@@ -83,9 +96,12 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
       delivery: "client_generated_markdown",
       access: isPremium ? "subscription" : "free",
     });
+    } finally {
+      inFlightRef.current = false;
+    }
   }
 
-  const needsPurchase = isPremium && hasAccess === false;
+  const needsPurchase = isPremium && hasAccess === false && canPurchase;
   const label = needsPurchase ? buyLabel : downloadLabel;
 
   if (size === "sm") {

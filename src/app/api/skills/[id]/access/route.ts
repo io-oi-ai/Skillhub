@@ -38,23 +38,31 @@ export async function GET(
   }
 
   // Check if user has purchased this skill
-  const { data: purchase } = await supabase
+  const { data: purchase, error: purchaseError } = await supabase
     .from("skill_purchases")
     .select("id")
     .eq("user_id", user.id)
     .eq("skill_id", id)
     .single();
 
+  if (purchaseError && purchaseError.code !== "PGRST116") {
+    return NextResponse.json({ error: "Unable to verify purchase" }, { status: 503 });
+  }
+
   if (purchase) {
     return NextResponse.json({ hasAccess: true, reason: "purchased" });
   }
 
   // Check if user has an active subscription with remaining downloads
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("plan, subscription_downloads_remaining")
+    .select("plan, subscription_downloads_remaining, is_pro, subscription_status")
     .eq("id", user.id)
     .single();
+
+  if (profileError) {
+    return NextResponse.json({ error: "Unable to verify subscription" }, { status: 503 });
+  }
 
   if (
     profile?.plan === "pro" &&
@@ -67,8 +75,21 @@ export async function GET(
     });
   }
 
+  if (
+    profile?.is_pro &&
+    profile.subscription_status !== "past_due" &&
+    profile.plan !== "pro"
+  ) {
+    return NextResponse.json({
+      hasAccess: false,
+      canPurchase: false,
+      reason: "subscription_entitlement_pending",
+    }, { status: 409 });
+  }
+
   return NextResponse.json({
     hasAccess: false,
+    canPurchase: true,
     reason: "needs_purchase",
     price: skill.price,
   });

@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     if (error || !user) return error!;
 
     const admin = createSupabaseAdmin();
-    const [{ data: skill }, { data: existingPurchase }] = await Promise.all([
+    const [skillResult, purchaseResult] = await Promise.all([
       admin
         .from("skills")
         .select("id, price_type, price")
@@ -58,6 +58,11 @@ export async function POST(request: NextRequest) {
         .eq("skill_id", skillId)
         .maybeSingle(),
     ]);
+    if (skillResult.error || purchaseResult.error) {
+      return NextResponse.json({ error: "Unable to verify purchase eligibility" }, { status: 503 });
+    }
+    const skill = skillResult.data;
+    const existingPurchase = purchaseResult.data;
 
     if (!skill || skill.price_type !== "paid" || !(Number(skill.price) > 0)) {
       return NextResponse.json({ error: "Skill is not available for purchase" }, { status: 400 });
@@ -80,10 +85,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Missing productId or productType" }, { status: 400 });
   }
 
-  const client = getPancakeClient(testMode === true);
+  const useTestMode = testMode === true && process.env.PANCAKE_ALLOW_TEST_MODE === "true";
+  if (testMode === true && !useTestMode) {
+    return NextResponse.json({ error: "Test checkout is not enabled" }, { status: 403 });
+  }
+  const client = getPancakeClient(useTestMode);
 
   // 日志记录 test mode 状态
-  console.log("[api/checkout] testMode:", testMode, "for plan:", plan);
+  console.log("[api/checkout] testMode:", useTestMode, "for plan:", plan);
   const origin = request.nextUrl.origin;
   const localePrefix = locale && locale !== "en" ? `/${locale}` : "";
   const redirectTo =

@@ -1112,7 +1112,7 @@ export function registerSkillsCommands(program: Command) {
 
       const { data, error } = await client
         .from("skills")
-        .select("*")
+        .select("id,name,description,author,roles,scenes,version,updated_at,tags,featured,source,likes_count,user_id,price_type,price")
         .eq("id", id)
         .single();
 
@@ -1121,7 +1121,9 @@ export function registerSkillsCommands(program: Command) {
         process.exit(1);
       }
 
-      const apiBase = process.env.NEXT_PUBLIC_SITE_URL || "https://skillhubs.cc";
+      const apiBase = process.env.SKILLHUB_ALLOW_CUSTOM_SITE_URL === "1"
+        ? (process.env.NEXT_PUBLIC_SITE_URL || "https://skillhubs.cc")
+        : "https://skillhubs.cc";
       const delivery = await fetch(`${apiBase}/api/skills/${id}/download`, {
         method: "POST",
         headers: session?.access_token
@@ -1135,7 +1137,17 @@ export function registerSkillsCommands(program: Command) {
         process.exit(1);
       }
 
-      const skill = data as SkillRow & { content: string };
+      const { data: deliveredSkill, error: deliveryError } = await client
+        .from("skills")
+        .select("*")
+        .eq("id", id)
+        .single();
+      if (deliveryError || !deliveredSkill) {
+        console.error("Authorized download could not be retrieved.");
+        process.exit(1);
+      }
+
+      const skill = deliveredSkill as SkillRow & { content: string };
       const md = buildSkillMarkdown({
         id: skill.id,
         name: skill.name,

@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     const supabase = createSupabaseAdmin();
     const orderId =
       typeof event.data.orderId === "string" ? event.data.orderId : "";
+    if (!orderId) return new Response("Missing order id", { status: 400 });
     const buyerEmail =
       typeof event.data.buyerEmail === "string" ? event.data.buyerEmail : "";
     const productName =
@@ -104,6 +105,17 @@ export async function POST(request: Request) {
     );
     if (orderError) throw new Error(`Webhook processing failed: ${orderError.message}`);
 
+    const entitlementMode = process.env.PANCAKE_ENTITLEMENT_MODE ?? "prod";
+    if (event.mode !== entitlementMode) {
+      console.error("[Pancake Webhook] Recorded event without applying entitlements", {
+        eventType: event.eventType,
+        orderId,
+        mode: event.mode,
+        entitlementMode,
+      });
+      return new Response("OK");
+    }
+
     console.log(`[Pancake Webhook] ${event.eventType}`, {
       orderId: event.data.orderId,
       buyerEmail,
@@ -119,7 +131,7 @@ export async function POST(request: Request) {
         if (isTrustedSingleSkillOrder({
           orderId,
           mode: event.mode,
-          entitlementMode: process.env.PANCAKE_ENTITLEMENT_MODE ?? "prod",
+          entitlementMode,
           productId,
           singleSkillProductId: getSingleSkillProductId(),
           metadataUserId,

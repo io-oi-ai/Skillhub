@@ -9,6 +9,7 @@
     "cli": "node dist/cli/index.js",
     "start": "next start",
     "lint": "eslint",
+    "test:billing": "node --import ./tests/route-test-hooks.mjs --test tests/routes.integration.test.ts",
     "video:preview": "npx remotion studio --config remotion/remotion.config.ts",
     "video:render": "npx tsx remotion/render.ts",
     "video:render:gif": "npx tsx remotion/render.ts promo-gif-en",

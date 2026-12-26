@@ -85,7 +85,7 @@ export default function SkillCard({
         <div className="flex items-center justify-between text-xs text-text-muted">
           <span>SkillHubs</span>
           <div className="flex items-center gap-2">
-            <DownloadGate skill={skill} downloadLabel={downloadLabel} buyLabel={buyLabel ?? "Buy"} size="sm" />
+            <DownloadGate skill={skill} downloadLabel={downloadLabel} buyLabel={buyLabel ?? "Buy"} locale={locale} size="sm" />
             <LikeButton skillId={skill.id} initialCount={skill.likesCount} size="sm" />
           </div>
         </div>

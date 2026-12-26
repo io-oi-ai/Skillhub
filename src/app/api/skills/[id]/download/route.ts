@@ -5,6 +5,7 @@ import { createSupabaseServer } from "@/lib/supabase-server";
 import { getAuthUser } from "@/lib/auth";
 import { awardPoints } from "@/lib/points";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { findPendingSingleSkillOrder } from "@/lib/pending-skill-order";
 
 export async function POST(
   request: NextRequest,
@@ -12,6 +13,7 @@ export async function POST(
 ) {
   const { id } = await params;
   const skill = await getSkillById(id);
+  let accessSource: "free" | "author" | "purchase" | "subscription" = "free";
 
   if (!skill) {
     return NextResponse.json({ error: "Skill not found" }, { status: 404 });
@@ -51,6 +53,17 @@ export async function POST(
       }
 
       if (!purchase) {
+        const pendingOrder = await findPendingSingleSkillOrder(admin, user.id, id);
+        if (pendingOrder.error) {
+          return NextResponse.json({ error: "Unable to verify pending payment" }, { status: 503 });
+        }
+        if (pendingOrder.data) {
+          return NextResponse.json(
+            { error: "Payment is still being confirmed", pending: true },
+            { status: 409 }
+          );
+        }
+
         // Check subscription downloads
         const { data: profile, error: profileError } = await admin
           .from("profiles")
@@ -92,6 +105,7 @@ export async function POST(
           if (unlockError) {
             return NextResponse.json({ error: "Unable to record unlock" }, { status: 503 });
           }
+          accessSource = "subscription";
         } else if (
           profile?.is_pro &&
           profile.subscription_status !== "past_due" &&
@@ -107,7 +121,11 @@ export async function POST(
             { status: 403 }
           );
         }
+      } else {
+        accessSource = "purchase";
       }
+    } else {
+      accessSource = "author";
     }
   }
 
@@ -138,5 +156,5 @@ export async function POST(
     );
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, access: accessSource });
 }

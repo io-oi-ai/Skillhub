@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { findPendingSingleSkillOrder } from "@/lib/pending-skill-order";
 
 export async function GET(
   _request: NextRequest,
@@ -51,6 +53,18 @@ export async function GET(
 
   if (purchase) {
     return NextResponse.json({ hasAccess: true, reason: "purchased" });
+  }
+
+  const pendingOrder = await findPendingSingleSkillOrder(createSupabaseAdmin(), user.id, id);
+  if (pendingOrder.error) {
+    return NextResponse.json({ error: "Unable to verify pending payment" }, { status: 503 });
+  }
+  if (pendingOrder.data) {
+    return NextResponse.json({
+      hasAccess: false,
+      canPurchase: false,
+      reason: "payment_pending",
+    }, { status: 409 });
   }
 
   // Check if user has an active subscription with remaining downloads

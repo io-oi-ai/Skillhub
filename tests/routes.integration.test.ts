@@ -19,7 +19,10 @@ class MemoryQuery {
   single() { return this.one(); }
   maybeSingle() { return this.one(true); }
   then(resolve: (value: any) => void) { return this.execute().then(resolve); }
-  private matching() { return (this.db.tables[this.table] ?? []).filter(row => this.filters.every(([key, value]) => row[key] === value)); }
+  private matching() {
+    const read = (row: Row, key: string) => key.split(/->>?/).reduce((value, part) => value?.[part], row);
+    return (this.db.tables[this.table] ?? []).filter(row => this.filters.every(([key, value]) => read(row, key) === value));
+  }
   private async one(optional = false) {
     if (this.db.failNext === `${this.table}:select`) { this.db.failNext = null; return { data: null, error: { code: "DB_FAIL", message: "simulated read failure" } }; }
     const row = this.matching()[0] ?? null;
@@ -98,12 +101,20 @@ test("selected paid Skill checkout requires login and rejects an existing unlock
 });
 
 test("verified callback is idempotent and a failed write succeeds on retry", async () => {
-  reset(); db.tables.profiles.push({ id: "user_fake", billing_email: "buyer@example.test", subscription_plan: "free" });
+  reset();
+  db.tables.profiles.push({ id: "user_fake", billing_email: "buyer@example.test", subscription_plan: "free", plan: "free", subscription_downloads_remaining: 0 });
+  db.tables.skills.push({ id: "skill_fake", price_type: "paid", price: 99, user_id: "author_fake" });
+  routeMocks.skills.set("skill_fake", { id: "skill_fake", priceType: "paid", price: 99, userId: "author_fake", likesCount: 0, downloadCount: 0 });
   db.failNext = "skill_purchases:insert";
   assert.equal((await webhookRoute.POST(eventRequest())).status, 500);
+  routeMocks.user = { id: "user_fake", email: "buyer@example.test" };
+  assert.equal((await accessRoute.GET({} as any, { params: Promise.resolve({ id: "skill_fake" }) })).status, 409);
+  assert.equal((await downloadRoute.POST(new Request("https://x") as any, { params: Promise.resolve({ id: "skill_fake" }) })).status, 409);
+  assert.equal((await checkoutRoute.POST(jsonRequest({ plan: "single_skill", skillId: "skill_fake" }))).status, 409);
   assert.equal((await webhookRoute.POST(eventRequest())).status, 200);
   assert.equal((await webhookRoute.POST(eventRequest())).status, 200);
   assert.equal(db.tables.skill_purchases.length, 1);
+  assert.equal((await downloadRoute.POST(new Request("https://x") as any, { params: Promise.resolve({ id: "skill_fake" }) })).status, 200);
 });
 
 test("wrong environment and missing user link record the order but never unlock", async () => {
@@ -140,4 +151,7 @@ test("free delivery succeeds while database verification failures remain retryab
   routeMocks.user = { id: "buyer_fake" };
   db.failNext = "skill_purchases:select";
   assert.equal((await accessRoute.GET({} as any, { params: Promise.resolve({ id: "skill_fake" }) })).status, 503);
+  db.tables.skill_purchases = [];
+  db.failNext = "billing_orders:select";
+  assert.equal((await checkoutRoute.POST(jsonRequest({ plan: "single_skill", skillId: "skill_fake" }))).status, 503);
 });

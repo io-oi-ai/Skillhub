@@ -7,6 +7,7 @@ import {
 } from "@/lib/billing";
 import { getPancakeClient } from "@/lib/pancake";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { findPendingSingleSkillOrder } from "@/lib/pending-skill-order";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
@@ -69,6 +70,13 @@ export async function POST(request: NextRequest) {
     }
     if (existingPurchase) {
       return NextResponse.json({ error: "Skill already unlocked" }, { status: 409 });
+    }
+    const pendingOrder = await findPendingSingleSkillOrder(admin, user.id, skillId);
+    if (pendingOrder.error) {
+      return NextResponse.json({ error: "Unable to verify pending payment" }, { status: 503 });
+    }
+    if (pendingOrder.data) {
+      return NextResponse.json({ error: "Payment is still being confirmed", pending: true }, { status: 409 });
     }
 
     resolvedProductId = getSingleSkillProductId();

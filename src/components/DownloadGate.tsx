@@ -29,10 +29,19 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
   const inFlightRef = useRef(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const messages = feedbackCopy[locale];
+  const [returnedFromCheckout] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const query = new URLSearchParams(window.location.search);
+    return query.get("checkout") === "success" && query.get("skillId") === skill.id;
+  });
 
   useEffect(() => {
     if (!isPremium) return;
     let active = true;
+    if (returnedFromCheckout) {
+      setCanPurchase(false);
+      setFeedback(messages.pending);
+    }
     fetch(`/api/skills/${skill.id}/access`)
       .then(async (response) => {
         const result = await response.json().catch(() => null);
@@ -42,10 +51,17 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
         if (!active || !result) return;
         if (result.responseOk) {
           setHasAccess(Boolean(result.hasAccess));
-          setCanPurchase(result.canPurchase !== false);
-          setFeedback(null);
+          if (result.hasAccess) {
+            setCanPurchase(true);
+            setFeedback(null);
+          } else if (!returnedFromCheckout) {
+            setCanPurchase(result.canPurchase !== false);
+          }
         } else if (result.status === 409 && result.canPurchase === false) {
           setHasAccess(false);
+          setCanPurchase(false);
+          setFeedback(messages.pending);
+        } else if (returnedFromCheckout) {
           setCanPurchase(false);
           setFeedback(messages.pending);
         } else {
@@ -54,7 +70,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
       })
       .catch(() => { if (active) setFeedback(messages.retry); });
     return () => { active = false; };
-  }, [isPremium, messages.pending, messages.retry, skill.id, user?.id]);
+  }, [isPremium, messages.pending, messages.retry, returnedFromCheckout, skill.id, user?.id]);
 
   function redirectToLogin() {
     const localeMatch = window.location.pathname.match(/^\/(zh|ja)(?:\/|$)/);
@@ -79,7 +95,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
       }
 
       if (delivery.status !== 403 || !isPremium || !canPurchase) {
-        setFeedback(delivery.status === 409 ? messages.pending : messages.retry);
+        setFeedback(delivery.status === 409 || returnedFromCheckout ? messages.pending : messages.retry);
         return;
       }
 
@@ -90,7 +106,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
         body: JSON.stringify({
           plan: "single_skill",
           skillId: skill.id,
-          successPath: `${window.location.pathname}?paid=1`,
+          successPath: `${locale === "en" ? "" : `/${locale}`}/skill/${encodeURIComponent(skill.id)}?checkout=success&skillId=${encodeURIComponent(skill.id)}`,
         }),
       });
       const checkoutResult = await res.json().catch(() => ({}));
@@ -103,6 +119,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
     }
 
     setHasAccess(true);
+    const deliveryResult = await delivery.json().catch(() => ({ access: "unknown" }));
 
     // Deliver only after the server has authorized (and, where applicable, recorded) it.
     const md = buildSkillMarkdown(skill);
@@ -116,7 +133,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
     posthog.capture("skill_download_initiated", {
       skill_id: skill.id,
       delivery: "client_generated_markdown",
-      access: isPremium ? "subscription" : "free",
+      access: deliveryResult.access,
     });
     } catch {
       setFeedback(messages.retry);

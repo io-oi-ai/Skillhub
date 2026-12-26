@@ -1,5 +1,9 @@
 import { verifyWebhook } from "@waffo/pancake-ts";
-import { getPlanFromProductId, type BillingPlan } from "@/lib/billing";
+import {
+  getPlanFromProductId,
+  getSingleSkillProductId,
+  type BillingPlan,
+} from "@/lib/billing";
 import { createSupabaseAdmin, type Json } from "@/lib/supabase-admin";
 
 export async function POST(request: Request) {
@@ -106,6 +110,36 @@ export async function POST(request: Request) {
 
     switch (event.eventType) {
       case "order.completed":
+        if (
+          productId === getSingleSkillProductId() &&
+          profile?.id &&
+          typeof metadata.skillId === "string"
+        ) {
+          const { error: purchaseError } = await supabase
+            .from("skill_purchases")
+            .upsert(
+              {
+                user_id: profile.id,
+                skill_id: metadata.skillId,
+                provider: "waffo",
+                external_order_id: orderId,
+                price: amount ?? 0,
+                source: "purchase",
+              },
+              { onConflict: "user_id,skill_id" }
+            );
+
+          if (purchaseError) {
+            throw new Error(`Webhook processing failed: ${purchaseError.message}`);
+          }
+        } else {
+          console.error("[Pancake Webhook] Ignored unlinked one-time order", {
+            orderId,
+            productId,
+            hasProfile: Boolean(profile?.id),
+            hasSkillId: typeof metadata.skillId === "string",
+          });
+        }
         break;
       case "subscription.activated":
       case "subscription.payment_succeeded":
@@ -235,6 +269,10 @@ export async function POST(request: Request) {
 
     return new Response("OK");
   } catch (err) {
+    if (err instanceof Error && err.message.startsWith("Webhook processing failed:")) {
+      console.error("[Pancake Webhook] Processing failed:", err);
+      return new Response("Webhook processing failed", { status: 500 });
+    }
     console.error("[Pancake Webhook] Verification failed:", err);
     return new Response("Invalid signature", { status: 401 });
   }

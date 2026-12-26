@@ -7,7 +7,7 @@ import { awardPoints } from "@/lib/points";
 import { createSupabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
@@ -19,7 +19,16 @@ export async function POST(
 
   // ── Paid skill access check ────────────────────────────────────────
   if (skill.priceType === "paid" && skill.price > 0) {
-    const user = await getAuthUser();
+    const admin = createSupabaseAdmin();
+    let user = await getAuthUser();
+    if (!user) {
+      const authorization = request.headers.get("authorization");
+      const token = authorization?.match(/^Bearer (.+)$/i)?.[1];
+      if (token) {
+        const { data } = await admin.auth.getUser(token);
+        user = data.user;
+      }
+    }
     if (!user) {
       return NextResponse.json(
         { error: "Sign in to download paid skills" },
@@ -29,10 +38,8 @@ export async function POST(
 
     // Author can always download their own skill
     if (skill.userId !== user.id) {
-      const authSupabase = await createSupabaseServer();
-
       // Check if already purchased
-      const { data: purchase } = await authSupabase
+      const { data: purchase } = await admin
         .from("skill_purchases")
         .select("id")
         .eq("user_id", user.id)
@@ -41,7 +48,7 @@ export async function POST(
 
       if (!purchase) {
         // Check subscription downloads
-        const { data: profile } = await authSupabase
+        const { data: profile } = await admin
           .from("profiles")
           .select("plan, subscription_downloads_remaining")
           .eq("id", user.id)
@@ -52,7 +59,6 @@ export async function POST(
           profile.subscription_downloads_remaining > 0
         ) {
           // Deduct subscription download + record as subscription purchase
-          const admin = createSupabaseAdmin();
           await admin
             .from("profiles")
             .update({

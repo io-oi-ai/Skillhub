@@ -1,9 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import type { Skill } from "@/lib/types";
 import { buildSkillMarkdown } from "@/lib/skill-markdown";
-import { isProProfile } from "@/lib/billing";
 import posthog from "posthog-js";
 
 interface DownloadGateProps {
@@ -14,16 +14,43 @@ interface DownloadGateProps {
 }
 
 export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "sm" }: DownloadGateProps) {
-  const { profile } = useAuth();
-  const isPremium = skill.featured;
-  const hasProAccess = isProProfile(profile);
+  const { user } = useAuth();
+  const isPremium = skill.priceType === "paid" && skill.price > 0;
+  const [hasAccess, setHasAccess] = useState<boolean | null>(isPremium ? null : true);
+
+  useEffect(() => {
+    if (!isPremium) return;
+    let active = true;
+    fetch(`/api/skills/${skill.id}/access`)
+      .then(async (response) => response.ok ? response.json() : null)
+      .then((result) => {
+        if (active && result) setHasAccess(Boolean(result.hasAccess));
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [isPremium, skill.id, user?.id]);
+
+  function redirectToLogin() {
+    const localeMatch = window.location.pathname.match(/^\/(zh|ja)(?:\/|$)/);
+    const prefix = localeMatch ? `/${localeMatch[1]}` : "";
+    window.location.href = `${prefix}/login?redirect=${encodeURIComponent(window.location.pathname)}`;
+  }
 
   async function handleDownload(e: React.MouseEvent) {
     e.preventDefault();
     e.stopPropagation();
 
-    if (isPremium && !hasProAccess) {
-      // For premium skills, initiate per-download checkout
+    const delivery = await fetch(`/api/skills/${skill.id}/download`, { method: "POST" });
+
+    if (!delivery.ok) {
+      if (delivery.status === 401 || (isPremium && !user)) {
+        redirectToLogin();
+        return;
+      }
+
+      if (delivery.status !== 403 || !isPremium) return;
+
+      // The server is the source of truth. Only offer checkout after it denies access.
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -40,7 +67,9 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
       return;
     }
 
-    // Free download
+    setHasAccess(true);
+
+    // Deliver only after the server has authorized (and, where applicable, recorded) it.
     const md = buildSkillMarkdown(skill);
     const blob = new Blob([md], { type: "text/markdown" });
     const url = URL.createObjectURL(blob);
@@ -54,10 +83,10 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
       delivery: "client_generated_markdown",
       access: isPremium ? "subscription" : "free",
     });
-    fetch(`/api/skills/${skill.id}/download`, { method: "POST" }).catch(() => {});
   }
 
-  const label = isPremium && !hasProAccess ? buyLabel : downloadLabel;
+  const needsPurchase = isPremium && hasAccess === false;
+  const label = needsPurchase ? buyLabel : downloadLabel;
 
   if (size === "sm") {
     return (
@@ -66,7 +95,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
         title={label}
         className="flex h-6 w-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-bg-primary hover:text-accent"
       >
-        {isPremium ? (
+        {needsPurchase ? (
           <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
@@ -84,7 +113,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, size = "s
       onClick={handleDownload}
       className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-secondary transition-colors hover:border-accent/50 hover:text-text-primary"
     >
-      {isPremium ? (
+      {needsPurchase ? (
         <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>

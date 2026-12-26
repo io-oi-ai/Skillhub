@@ -10,11 +10,11 @@ import { createSupabaseAdmin } from "@/lib/supabase-admin";
 
 export async function POST(request: NextRequest) {
   const body = await request.json();
-  const { productId, productType, buyerEmail, skillId, plan, locale, successPath, withTrial, testMode } = body;
+  const { skillId, plan, locale, successPath, withTrial, testMode } = body;
 
-  let resolvedProductId = productId as string | undefined;
-  let resolvedProductType = productType as "subscription" | "onetime" | undefined;
-  let resolvedBuyerEmail = buyerEmail as string | undefined;
+  let resolvedProductId: string | undefined;
+  let resolvedProductType: "subscription" | "onetime" | undefined;
+  let resolvedBuyerEmail: string | undefined;
   let userId: string | undefined;
 
   if (plan === "pro_monthly" || plan === "pro_yearly") {
@@ -37,13 +37,42 @@ export async function POST(request: NextRequest) {
       })
       .eq("id", user.id);
   } else if (plan === "single_skill") {
+    if (typeof skillId !== "string" || !skillId) {
+      return NextResponse.json({ error: "Missing skillId" }, { status: 400 });
+    }
+
+    const { user, error } = await requireAuth();
+    if (error || !user) return error!;
+
+    const admin = createSupabaseAdmin();
+    const [{ data: skill }, { data: existingPurchase }] = await Promise.all([
+      admin
+        .from("skills")
+        .select("id, price_type, price")
+        .eq("id", skillId)
+        .maybeSingle(),
+      admin
+        .from("skill_purchases")
+        .select("id")
+        .eq("user_id", user.id)
+        .eq("skill_id", skillId)
+        .maybeSingle(),
+    ]);
+
+    if (!skill || skill.price_type !== "paid" || !(Number(skill.price) > 0)) {
+      return NextResponse.json({ error: "Skill is not available for purchase" }, { status: 400 });
+    }
+    if (existingPurchase) {
+      return NextResponse.json({ error: "Skill already unlocked" }, { status: 409 });
+    }
+
     resolvedProductId = getSingleSkillProductId();
     resolvedProductType = "onetime";
+    resolvedBuyerEmail = user.email ?? undefined;
+    userId = user.id;
 
-    const { user } = await requireAuth();
-    if (user?.email) {
-      resolvedBuyerEmail = user.email;
-      userId = user.id;
+    if (!resolvedBuyerEmail) {
+      return NextResponse.json({ error: "Missing buyer email" }, { status: 400 });
     }
   }
 

@@ -1108,7 +1108,7 @@ export function registerSkillsCommands(program: Command) {
       }
 
       const targetDir = String(options.path || DEFAULT_COMMANDS_DIR);
-      const { client } = await createSupabaseClient(false);
+      const { client, session } = await createSupabaseClient(false);
 
       const { data, error } = await client
         .from("skills")
@@ -1118,6 +1118,20 @@ export function registerSkillsCommands(program: Command) {
 
       if (error || !data) {
         console.error("Skill not found.");
+        process.exit(1);
+      }
+
+      const apiBase = process.env.NEXT_PUBLIC_SITE_URL || "https://skillhubs.cc";
+      const delivery = await fetch(`${apiBase}/api/skills/${id}/download`, {
+        method: "POST",
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
+      if (!delivery.ok) {
+        const result = (await delivery.json().catch(() => ({}))) as { error?: string };
+        console.error(result.error || `Download denied (${delivery.status}).`);
+        if (delivery.status === 401) console.error("Run `skillhub auth login` first.");
         process.exit(1);
       }
 
@@ -1138,14 +1152,6 @@ export function registerSkillsCommands(program: Command) {
       await fs.mkdir(targetDir, { recursive: true });
       const filePath = path.join(targetDir, `${skill.id}.md`);
       await fs.writeFile(filePath, md, "utf8");
-
-      // Record download (fire-and-forget)
-      try {
-        const apiBase = process.env.NEXT_PUBLIC_SITE_URL || "https://skillhubs.cc";
-        await fetch(`${apiBase}/api/skills/${id}/download`, { method: "POST" });
-      } catch {
-        // ignore
-      }
 
       if (options.json) {
         printJson({ id: skill.id, installed: true, path: filePath });

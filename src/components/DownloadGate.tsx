@@ -92,7 +92,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
     setFeedback(null);
 
     try {
-      if (returnedFromCheckout && hasAccess !== true) {
+      if (returnedFromCheckout) {
         const accessResponse = await fetch(`/api/skills/${skill.id}/access`);
         const accessResult = await accessResponse.json().catch(() => null);
         if (!accessResponse.ok || accessResult?.reason !== "purchased") {
@@ -105,7 +105,10 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
         setCanPurchase(true);
       }
 
-      const delivery = await fetch(`/api/skills/${skill.id}/download`, { method: "POST" });
+      const delivery = await fetch(`/api/skills/${skill.id}/download`, {
+        method: "POST",
+        headers: returnedFromCheckout ? { "x-skill-purchase-only": "1" } : undefined,
+      });
 
     if (!delivery.ok) {
       if (delivery.status === 401 || (isPremium && !user)) {
@@ -113,7 +116,7 @@ export default function DownloadGate({ skill, downloadLabel, buyLabel, locale, s
         return;
       }
 
-      if (delivery.status !== 403 || !isPremium || !canPurchase) {
+      if (returnedFromCheckout || delivery.status !== 403 || !isPremium || !canPurchase) {
         setFeedback(delivery.status === 409 || returnedFromCheckout ? messages.pending : messages.retry);
         return;
       }

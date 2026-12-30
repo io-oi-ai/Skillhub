@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAuth } from "@/lib/auth";
 import {
+  isProProfile,
   getPlanProductId,
   getSingleSkillProductId,
   type BillingPlan,
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
     const [skillResult, purchaseResult] = await Promise.all([
       admin
         .from("skills")
-        .select("id, price_type, price")
+        .select("id, price_type, price, user_id")
         .eq("id", skillId)
         .maybeSingle(),
       admin
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
     if (!skill || skill.price_type !== "paid" || !(Number(skill.price) > 0)) {
       return NextResponse.json({ error: "Skill is not available for purchase" }, { status: 400 });
     }
-    if (existingPurchase) {
+    if (existingPurchase || skill.user_id === user.id) {
       return NextResponse.json({ error: "Skill already unlocked" }, { status: 409 });
     }
     const pendingOrder = await findPendingSingleSkillOrder(admin, user.id, skillId);
@@ -77,6 +78,20 @@ export async function POST(request: NextRequest) {
     }
     if (pendingOrder.data) {
       return NextResponse.json({ error: "Payment is still being confirmed", pending: true }, { status: 409 });
+    }
+
+    // A billing flag alone cannot grant downloads or define a quota.
+    // Prevent a second charge while billing and download records disagree.
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select("plan, subscription_downloads_remaining, is_pro, subscription_status")
+      .eq("id", user.id)
+      .single();
+    if (profileError || !profile) {
+      return NextResponse.json({ error: "Unable to verify subscription" }, { status: 503 });
+    }
+    if (profile.plan === "pro" ? profile.subscription_downloads_remaining > 0 : isProProfile(profile)) {
+      return NextResponse.json({ error: "Check subscription access before purchasing" }, { status: 409 });
     }
 
     resolvedProductId = getSingleSkillProductId();

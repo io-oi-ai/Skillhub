@@ -46,13 +46,16 @@ export async function POST(
         .select("id")
         .eq("user_id", user.id)
         .eq("skill_id", id)
-        .single();
+        .maybeSingle();
 
-      if (purchaseError && purchaseError.code !== "PGRST116") {
+      if (purchaseError) {
         return NextResponse.json({ error: "Unable to verify purchase" }, { status: 503 });
       }
 
       if (!purchase) {
+        if (request.headers.get("x-skill-purchase-only") === "1") {
+          return NextResponse.json({ pending: true }, { status: 409 });
+        }
         const pendingOrder = await findPendingSingleSkillOrder(admin, user.id, id);
         if (pendingOrder.error) {
           return NextResponse.json({ error: "Unable to verify pending payment" }, { status: 503 });
@@ -67,7 +70,7 @@ export async function POST(
         // Check subscription downloads
         const { data: profile, error: profileError } = await admin
           .from("profiles")
-          .select("plan, subscription_downloads_remaining, is_pro, subscription_status")
+          .select("plan, subscription_downloads_remaining")
           .eq("id", user.id)
           .single();
 
@@ -106,15 +109,6 @@ export async function POST(
             return NextResponse.json({ error: "Unable to record unlock" }, { status: 503 });
           }
           accessSource = "subscription";
-        } else if (
-          profile?.is_pro &&
-          profile.subscription_status !== "past_due" &&
-          profile.plan !== "pro"
-        ) {
-          return NextResponse.json(
-            { error: "Subscription entitlement is still being verified" },
-            { status: 409 }
-          );
         } else {
           return NextResponse.json(
             { error: "Purchase required", price: skill.price },

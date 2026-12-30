@@ -92,7 +92,7 @@ function eventRequest(overrides: Row = {}) {
 }
 
 test("selected paid Skill checkout requires login and rejects an existing unlock", async () => {
-  reset(); db.tables.skills.push({ id: "skill_fake", price_type: "paid", price: 99 });
+  reset(); db.tables.profiles.push({ id: "user_fake", plan: "free" }); db.tables.skills.push({ id: "skill_fake", price_type: "paid", price: 99 });
   assert.equal((await checkoutRoute.POST(jsonRequest({ plan: "single_skill", skillId: "skill_fake" }))).status, 401);
   routeMocks.user = { id: "user_fake", email: "buyer@example.test" };
   assert.equal((await checkoutRoute.POST(jsonRequest({ plan: "single_skill", skillId: "skill_fake" }))).status, 200);
@@ -139,8 +139,21 @@ test("access and download cover author, purchased redownload, unauthenticated, a
   routeMocks.user = { id: "buyer_fake" }; db.tables.skill_purchases.push({ id: 1, user_id: "buyer_fake", skill_id: "skill_fake" });
   assert.equal((await downloadRoute.POST(new Request("https://x") as any, { params: Promise.resolve({ id: "skill_fake" }) })).status, 200);
   db.tables.skill_purchases = []; db.tables.profiles.push({ id: "buyer_fake", plan: "free", subscription_downloads_remaining: 0, is_pro: true, subscription_status: "active" });
-  assert.equal((await accessRoute.GET({} as any, { params: Promise.resolve({ id: "skill_fake" }) })).status, 409);
-  assert.equal((await downloadRoute.POST(new Request("https://x") as any, { params: Promise.resolve({ id: "skill_fake" }) })).status, 409);
+  const ctx = { params: Promise.resolve({ id: "skill_fake" }) };
+  const download = (headers = {}) => downloadRoute.POST(new Request("https://x", { headers }) as any, ctx);
+  const checkout = () => checkoutRoute.POST(jsonRequest({ plan: "single_skill", skillId: "skill_fake" }));
+  assert.equal((await (await accessRoute.GET({} as any, ctx)).json()).hasAccess, false);
+  assert.equal((await download()).status, 403);
+  assert.equal((await checkout()).status, 409);
+  const profile = db.tables.profiles[0];
+  Object.assign(profile, { plan: "pro", is_pro: false, subscription_downloads_remaining: 2 });
+  assert.equal((await checkout()).status, 409);
+  assert.equal((await (await accessRoute.GET({} as any, ctx)).json()).reason, "subscription");
+  assert.equal((await download({ "x-skill-purchase-only": "1" })).status, 409);
+  assert.equal(profile.subscription_downloads_remaining, 2);
+  assert.equal((await download()).status, 200);
+  assert.equal((await download()).status, 200);
+  assert.equal(profile.subscription_downloads_remaining, 1);
 });
 
 test("free delivery succeeds while database verification failures remain retryable", async () => {

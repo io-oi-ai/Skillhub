@@ -10,6 +10,7 @@ const skill = {
 } as const;
 
 const counts = { access: 0, download: 0, checkout: 0 };
+let purchaseOnly = 0;
 let phase: "unpaid" | "subscription" | "purchased" = "unpaid";
 (globalThis as any).__auth = { user: { id: "buyer_one" } };
 (globalThis as any).__capture = () => {};
@@ -24,6 +25,7 @@ globalThis.fetch = async (input, init) => {
   }
   if (url.endsWith("/download")) {
     counts.download++;
+    if (new Headers(init?.headers).get("x-skill-purchase-only") === "1") purchaseOnly++;
     if (phase === "purchased") return Response.json({ ok: true, access: "purchase" });
     return Response.json({ error: "Purchase required" }, { status: 403 });
   }
@@ -62,6 +64,11 @@ async function run() {
   expect(counts.download === 1 && counts.checkout === 0, "purchased recheck downloads once");
   click(button); await wait();
   expect(counts.download === 2 && counts.checkout === 0, "purchased skill redownloads normally");
+
+  expect(purchaseOnly === 2, "return deliveries require purchase even after recheck");
+  phase = "subscription";
+  click(button); await wait();
+  expect(counts.download === 2 && counts.checkout === 0, "lost purchase cannot spend quota or start checkout");
 
   root.unmount();
   history.replaceState({}, "", "/skill/skill_fake");

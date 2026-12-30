@@ -45,9 +45,9 @@ export async function GET(
     .select("id")
     .eq("user_id", user.id)
     .eq("skill_id", id)
-    .single();
+    .maybeSingle();
 
-  if (purchaseError && purchaseError.code !== "PGRST116") {
+  if (purchaseError) {
     return NextResponse.json({ error: "Unable to verify purchase" }, { status: 503 });
   }
 
@@ -70,7 +70,7 @@ export async function GET(
   // Check if user has an active subscription with remaining downloads
   const { data: profile, error: profileError } = await supabase
     .from("profiles")
-    .select("plan, subscription_downloads_remaining, is_pro, subscription_status")
+    .select("plan, subscription_downloads_remaining")
     .eq("id", user.id)
     .single();
 
@@ -87,18 +87,6 @@ export async function GET(
       reason: "subscription",
       remainingDownloads: profile.subscription_downloads_remaining,
     });
-  }
-
-  if (
-    profile?.is_pro &&
-    profile.subscription_status !== "past_due" &&
-    profile.plan !== "pro"
-  ) {
-    return NextResponse.json({
-      hasAccess: false,
-      canPurchase: false,
-      reason: "subscription_entitlement_pending",
-    }, { status: 409 });
   }
 
   return NextResponse.json({

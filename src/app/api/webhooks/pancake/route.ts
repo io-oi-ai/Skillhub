@@ -1,6 +1,11 @@
 import { verifyWebhook } from "@waffo/pancake-ts";
-import { getPlanFromProductId, type BillingPlan } from "@/lib/billing";
+import {
+  getPlanFromProductId,
+  getSingleSkillProductId,
+  type BillingPlan,
+} from "@/lib/billing";
 import { createSupabaseAdmin, type Json } from "@/lib/supabase-admin";
+import { isTrustedSingleSkillOrder } from "@/lib/download-entitlement";
 
 export async function POST(request: Request) {
   // Critical: read as raw text, not JSON — per skill guidance
@@ -13,6 +18,7 @@ export async function POST(request: Request) {
     const supabase = createSupabaseAdmin();
     const orderId =
       typeof event.data.orderId === "string" ? event.data.orderId : "";
+    if (!orderId) return new Response("Missing order id", { status: 400 });
     const buyerEmail =
       typeof event.data.buyerEmail === "string" ? event.data.buyerEmail : "";
     const productName =
@@ -47,9 +53,13 @@ export async function POST(request: Request) {
       .from("profiles")
       .select("id, subscription_order_id, subscription_plan")
       .limit(1);
-    const { data: profile } = metadataUserId
+    const profileResult = metadataUserId
       ? await profileQuery.eq("id", metadataUserId).maybeSingle()
       : await profileQuery.eq("billing_email", buyerEmail).maybeSingle();
+    if (profileResult.error) {
+      throw new Error(`Webhook processing failed: ${profileResult.error.message}`);
+    }
+    const profile = profileResult.data;
 
     const normalizedStatus = (() => {
       switch (event.eventType) {
@@ -73,7 +83,7 @@ export async function POST(request: Request) {
 
     const productType = event.eventType.startsWith("subscription.") ? "subscription" : "onetime";
 
-    await supabase.from("billing_orders").upsert(
+    const { error: orderError } = await supabase.from("billing_orders").upsert(
       [{
         order_id: orderId,
         user_id: profile?.id ?? null,
@@ -93,6 +103,18 @@ export async function POST(request: Request) {
       }],
       { onConflict: "order_id" }
     );
+    if (orderError) throw new Error(`Webhook processing failed: ${orderError.message}`);
+
+    const entitlementMode = process.env.PANCAKE_ENTITLEMENT_MODE ?? "prod";
+    if (event.mode !== entitlementMode) {
+      console.error("[Pancake Webhook] Recorded event without applying entitlements", {
+        eventType: event.eventType,
+        orderId,
+        mode: event.mode,
+        entitlementMode,
+      });
+      return new Response("OK");
+    }
 
     console.log(`[Pancake Webhook] ${event.eventType}`, {
       orderId: event.data.orderId,
@@ -106,6 +128,55 @@ export async function POST(request: Request) {
 
     switch (event.eventType) {
       case "order.completed":
+        if (isTrustedSingleSkillOrder({
+          orderId,
+          mode: event.mode,
+          entitlementMode,
+          productId,
+          singleSkillProductId: getSingleSkillProductId(),
+          metadataUserId,
+          profileId: profile?.id ?? null,
+          skillId: metadata.skillId,
+        })) {
+          const linkedProfileId = profile!.id;
+          const linkedSkillId = metadata.skillId as string;
+          const existingResult = await supabase
+            .from("skill_purchases")
+            .select("id")
+            .eq("user_id", linkedProfileId)
+            .eq("skill_id", linkedSkillId)
+            .maybeSingle();
+          if (existingResult.error) {
+            throw new Error(`Webhook processing failed: ${existingResult.error.message}`);
+          }
+          if (existingResult.data) break;
+
+          const { error: purchaseError } = await supabase
+            .from("skill_purchases")
+            .insert(
+              {
+                user_id: linkedProfileId,
+                skill_id: linkedSkillId,
+                provider: "waffo",
+                external_order_id: orderId,
+                price: amount ?? 0,
+                source: "purchase",
+              }
+            );
+
+          if (purchaseError) {
+            throw new Error(`Webhook processing failed: ${purchaseError.message}`);
+          }
+        } else {
+          console.error("[Pancake Webhook] Ignored unlinked one-time order", {
+            orderId,
+            productId,
+            mode: event.mode,
+            hasProfile: Boolean(profile?.id),
+            hasUserId: metadataUserId !== null,
+            hasSkillId: typeof metadata.skillId === "string",
+          });
+        }
         break;
       case "subscription.activated":
       case "subscription.payment_succeeded":
@@ -235,6 +306,10 @@ export async function POST(request: Request) {
 
     return new Response("OK");
   } catch (err) {
+    if (err instanceof Error && err.message.startsWith("Webhook processing failed:")) {
+      console.error("[Pancake Webhook] Processing failed:", err);
+      return new Response("Webhook processing failed", { status: 500 });
+    }
     console.error("[Pancake Webhook] Verification failed:", err);
     return new Response("Invalid signature", { status: 401 });
   }

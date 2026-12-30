@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthUser } from "@/lib/auth";
 import { createSupabaseServer } from "@/lib/supabase-server";
+import { createSupabaseAdmin } from "@/lib/supabase-admin";
+import { findPendingSingleSkillOrder } from "@/lib/pending-skill-order";
 
 export async function GET(
   _request: NextRequest,
@@ -38,23 +40,43 @@ export async function GET(
   }
 
   // Check if user has purchased this skill
-  const { data: purchase } = await supabase
+  const { data: purchase, error: purchaseError } = await supabase
     .from("skill_purchases")
     .select("id")
     .eq("user_id", user.id)
     .eq("skill_id", id)
-    .single();
+    .maybeSingle();
+
+  if (purchaseError) {
+    return NextResponse.json({ error: "Unable to verify purchase" }, { status: 503 });
+  }
 
   if (purchase) {
     return NextResponse.json({ hasAccess: true, reason: "purchased" });
   }
 
+  const pendingOrder = await findPendingSingleSkillOrder(createSupabaseAdmin(), user.id, id);
+  if (pendingOrder.error) {
+    return NextResponse.json({ error: "Unable to verify pending payment" }, { status: 503 });
+  }
+  if (pendingOrder.data) {
+    return NextResponse.json({
+      hasAccess: false,
+      canPurchase: false,
+      reason: "payment_pending",
+    }, { status: 409 });
+  }
+
   // Check if user has an active subscription with remaining downloads
-  const { data: profile } = await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("plan, subscription_downloads_remaining")
     .eq("id", user.id)
     .single();
+
+  if (profileError) {
+    return NextResponse.json({ error: "Unable to verify subscription" }, { status: 503 });
+  }
 
   if (
     profile?.plan === "pro" &&
@@ -69,6 +91,7 @@ export async function GET(
 
   return NextResponse.json({
     hasAccess: false,
+    canPurchase: true,
     reason: "needs_purchase",
     price: skill.price,
   });

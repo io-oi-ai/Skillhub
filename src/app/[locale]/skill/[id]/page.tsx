@@ -227,6 +227,7 @@ export default async function SkillPage({ params }: Props) {
                 skill={skill}
                 downloadLabel={dict.skillCard.download}
                 buyLabel={dict.pricing.downloadButton.buy}
+                locale={locale}
                 size="md"
               />
             </div>

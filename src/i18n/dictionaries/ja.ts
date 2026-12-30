@@ -392,7 +392,7 @@ const ja: Dictionary = {
       title: "都度払いダウンロード",
       description: "まだ登録は考え中ですか？Skill を 1 件ずつ個別に購入できます。",
       unit: "/ ダウンロード",
-      cta: "ダウンロードを購入",
+      cta: "有料 Skill を選ぶ",
     },
     trial: {
       toggle: "サブスクリプション決済でトライアルを有効にする",

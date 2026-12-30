@@ -1108,11 +1108,11 @@ export function registerSkillsCommands(program: Command) {
       }
 
       const targetDir = String(options.path || DEFAULT_COMMANDS_DIR);
-      const { client } = await createSupabaseClient(false);
+      const { client, session } = await createSupabaseClient(false);
 
       const { data, error } = await client
         .from("skills")
-        .select("*")
+        .select("id,name,description,author,roles,scenes,version,updated_at,tags,featured,source,likes_count,user_id,price_type,price")
         .eq("id", id)
         .single();
 
@@ -1121,7 +1121,33 @@ export function registerSkillsCommands(program: Command) {
         process.exit(1);
       }
 
-      const skill = data as SkillRow & { content: string };
+      const apiBase = process.env.SKILLHUB_ALLOW_CUSTOM_SITE_URL === "1"
+        ? (process.env.NEXT_PUBLIC_SITE_URL || "https://skillhubs.cc")
+        : "https://skillhubs.cc";
+      const delivery = await fetch(`${apiBase}/api/skills/${id}/download`, {
+        method: "POST",
+        headers: session?.access_token
+          ? { Authorization: `Bearer ${session.access_token}` }
+          : undefined,
+      });
+      if (!delivery.ok) {
+        const result = (await delivery.json().catch(() => ({}))) as { error?: string };
+        console.error(result.error || `Download denied (${delivery.status}).`);
+        if (delivery.status === 401) console.error("Run `skillhub auth login` first.");
+        process.exit(1);
+      }
+
+      const { data: deliveredSkill, error: deliveryError } = await client
+        .from("skills")
+        .select("*")
+        .eq("id", id)
+        .single();
+      if (deliveryError || !deliveredSkill) {
+        console.error("Authorized download could not be retrieved.");
+        process.exit(1);
+      }
+
+      const skill = deliveredSkill as SkillRow & { content: string };
       const md = buildSkillMarkdown({
         id: skill.id,
         name: skill.name,
@@ -1138,14 +1164,6 @@ export function registerSkillsCommands(program: Command) {
       await fs.mkdir(targetDir, { recursive: true });
       const filePath = path.join(targetDir, `${skill.id}.md`);
       await fs.writeFile(filePath, md, "utf8");
-
-      // Record download (fire-and-forget)
-      try {
-        const apiBase = process.env.NEXT_PUBLIC_SITE_URL || "https://skillhubs.cc";
-        await fetch(`${apiBase}/api/skills/${id}/download`, { method: "POST" });
-      } catch {
-        // ignore
-      }
 
       if (options.json) {
         printJson({ id: skill.id, installed: true, path: filePath });
